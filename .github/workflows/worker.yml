@@ -1,0 +1,118 @@
+# .github/workflows/worker.yml - GovDAO Digest worker on a schedule.
+#
+# Runs the worker every 10 minutes on GitHub Actions (free on a public
+# repo). Each run is one poll (--once): poll the GovDAO pages, send new
+# digests on Telegram, and, when the realm is deployed and the key
+# secrets are set, archive digests on chain. Worker state (last-seen
+# proposals) and the subscriber list live in Upstash Redis, so the fresh
+# runner each time is not a problem; past digests are committed back to
+# web/public/digests.json so the Vercel site picks them up on its next
+# deploy (the push does not re-trigger this workflow: it only runs on
+# its schedule, or by hand).
+#
+# No Vercel cron is used: the free Hobby plan only allows cron once per
+# day, which is too slow for a digest that follows live proposals.
+#
+# Secrets (repo Settings > Secrets and variables > Actions; values are
+# never written to any file):
+#   TELEGRAM_BOT_TOKEN       token BotFather gave for the new bot
+#   TELEGRAM_CHAT_ID         optional extra chat that gets every digest
+#   GROQ_API_KEY             optional; without it the extractive fallback runs
+#   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
+#                            the subscriber + state store (required: without
+#                            them the run fails fast, because every run
+#                            would otherwise re-send all proposals)
+#   REALM_PATH               gno.land/r/<Adena address>/govdaodigest
+#                            (only after the realm is deployed; unset at
+#                            first, and archiving is skipped until then)
+#   GNO_MNEMONIC             dev key mnemonic (archiving only)
+#   GNO_PASSWORD             dev key password (archiving only)
+
+name: govdao-digest-worker
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: govdao-digest-worker
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check store secrets
+        run: |
+          if [ -z "${{ secrets.UPSTASH_REDIS_REST_URL }}" ] || [ -z "${{ secrets.UPSTASH_REDIS_REST_TOKEN }}" ]; then
+            echo "::error::UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN secrets are required: without the store, every run would re-send all proposals."
+            exit 1
+          fi
+
+      # gnokey is only needed for the on-chain archive. Until the realm
+      # is deployed (REALM_PATH unset) or the key secrets are absent,
+      # the install and import steps are skipped and the worker logs a
+      # clear "skipping on-chain archive" line instead.
+      - name: Install gnokey v1.8.0 (archiving only)
+        if: ${{ secrets.REALM_PATH != '' && secrets.GNO_MNEMONIC != '' && secrets.GNO_PASSWORD != '' }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.0
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+          gnokey version
+
+      - name: Import dev key (archiving only)
+        id: gnokey-key
+        if: ${{ secrets.REALM_PATH != '' && secrets.GNO_MNEMONIC != '' && secrets.GNO_PASSWORD != '' }}
+        continue-on-error: true
+        env:
+          GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
+          GNO_PASSWORD: ${{ secrets.GNO_PASSWORD }}
+        run: |
+          printf '%s\n%s\n%s\n' "$GNO_MNEMONIC" "$GNO_PASSWORD" "$GNO_PASSWORD" | gnokey add dev --recover --insecure-password-stdin --force
+          if gnokey list | grep -q 'g1ymjfurwadae8aa50gewt3330d3gdert5c4up38'; then
+            echo "key-ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "key import did not produce the expected dev address; archiving will be skipped"
+            exit 1
+          fi
+
+      - name: Poll GovDAO once
+        env:
+          REALM_PATH: ${{ secrets.REALM_PATH }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Only hand the worker the key password when the import above
+          # produced the expected address; otherwise the worker skips
+          # archiving with a clear log line.
+          GNOKEY_PASSWORD: ${{ steps.gnokey-key.outputs.key-ok == 'true' && secrets.GNO_PASSWORD || '' }}
+          # Public testnet RPC directly. The local relay is a workaround
+          # for the dev machine's egress proxy only and is never used here.
+          RPC_URL: https://rpc.latest.testnets.gno.land:443
+        run: node worker/index.js --once
+
+      - name: Commit new digests for the site
+        run: |
+          git config user.name "govdao-digest-worker"
+          git config user.email "govdao-digest-worker@users.noreply.github.com"
+          git add web/public/digests.json
+          if git diff --cached --quiet; then
+            echo "no new digests, nothing to commit"
+          else
+            git commit -m "digests: update web/public/digests.json"
+            git push
+          fi
