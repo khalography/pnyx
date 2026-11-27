@@ -45,6 +45,12 @@ concurrency:
 jobs:
   poll:
     runs-on: ubuntu-latest
+    env:
+      # Whether all three archiving secrets are set. Computed once here
+      # because the secrets context cannot be used in an `if:`
+      # conditional: GitHub rejects the whole workflow file otherwise
+      # ("Unrecognized named-value: 'secrets'"), so no run ever starts.
+      ARCHIVE_SECRETS_SET: ${{ secrets.REALM_PATH != '' && secrets.GNO_MNEMONIC != '' && secrets.GNO_PASSWORD != '' }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -66,7 +72,7 @@ jobs:
       # the install and import steps are skipped and the worker logs a
       # clear "skipping on-chain archive" line instead.
       - name: Install gnokey v1.8.0 (archiving only)
-        if: ${{ secrets.REALM_PATH != '' && secrets.GNO_MNEMONIC != '' && secrets.GNO_PASSWORD != '' }}
+        if: env.ARCHIVE_SECRETS_SET == 'true'
         run: |
           curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.0
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
@@ -74,7 +80,7 @@ jobs:
 
       - name: Import dev key (archiving only)
         id: gnokey-key
-        if: ${{ secrets.REALM_PATH != '' && secrets.GNO_MNEMONIC != '' && secrets.GNO_PASSWORD != '' }}
+        if: env.ARCHIVE_SECRETS_SET == 'true'
         continue-on-error: true
         env:
           GNO_MNEMONIC: ${{ secrets.GNO_MNEMONIC }}
