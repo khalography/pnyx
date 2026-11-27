@@ -1,8 +1,15 @@
 // worker/index.js - GovDAO Digest worker.
 //
 // Polls the GovDAO Render pages, spots new proposals, status changes and
-// new votes, summarises each event, sends the digest on Telegram, and
-// archives it on chain in the GovDAO Digest realm.
+// vote movement that matters, writes a what-changes summary for each
+// event, sends the digest on Telegram, and archives it on chain in the
+// GovDAO Digest realm.
+//
+// A votes digest goes out only when the move matters: the leader flipped,
+// the margin moved by 10 points or more, the first votes landed, or the
+// proposal became close (top two within 10 points). Smaller moves are
+// recorded silently, so one new vote on a 100-0 proposal does not ping
+// everyone. See govdao.voteEvent.
 //
 // Plain Node, no dependencies, no build step.
 //
@@ -49,7 +56,9 @@
 //                       Only used when RPC_URL points at the local relay.
 //
 // Groq is called only when a proposal is new or changed, never on every
-// poll, so usage stays tiny.
+// poll, so usage stays tiny. The prompt asks what changes if the
+// proposal passes, not for a rewording: the proposals are already plain
+// English, so the summary earns its place by naming the concrete effect.
 
 const fs = require("fs");
 const path = require("path");
@@ -95,31 +104,27 @@ function saveJson(file, obj) {
 
 // --- summaries ----------------------------------------------------------
 
-function firstSentences(text, n = 2) {
-  const flat = String(text || "").replace(/\s+/g, " ").trim();
-  if (!flat) return "";
-  const parts = flat.match(/[^.!?]+[.!?]+["')]?/g) || [flat];
-  return parts.slice(0, n).join(" ").trim();
-}
-
-// Extractive fallback: no LLM call, just the proposal's own words.
+// Extractive fallback: no LLM call, just the proposal's own words
+// (see govdao.extractiveWhatChanges).
 function extractiveSummary(p) {
-  const lead = firstSentences(p.description, 2);
-  const bits = [`Prop #${p.id} - ${p.title}.`, `By ${p.author || "unknown author"}.`];
-  if (lead) bits.push(lead);
-  bits.push(`Status: ${p.status}. YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%.`);
-  return bits.join(" ");
+  return govdao.extractiveWhatChanges(p);
 }
 
+// What changes if this proposal passes, not a rewording of it. The
+// GovDAO proposals are already plain English, so the summary earns its
+// place by naming the concrete effect: who gains or loses voting power,
+// what the executor runs, and what happens next.
 async function groqSummary(p) {
   const prompt = [
-    `Summarize this GovDAO proposal in plain English in 2-3 short sentences.`,
-    `Say what it does, who it affects, and what a voter should know. No hype, no advice on how to vote.`,
+    `Explain what changes if this GovDAO proposal passes. Write 2-3 short sentences in plain English.`,
+    `Be concrete: name the people or validators affected and the voting-power numbers from the title and description, say what the executor will do, and what happens next.`,
+    `Do not reword the description. Do not advise how to vote. No hype.`,
     ``,
     `Title: ${p.title}`,
     `Author: ${p.author}`,
     `Description: ${p.description}`,
-    `Status: ${p.status}. Votes: YES ${p.yesPct}%, NO ${p.noPct}%, ABSTAIN ${p.abstainPct}%.`,
+    `Executor: ${p.executorRealm || "not stated"}`,
+    `Status: ${p.status}. Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%.`,
   ].join("\n");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
@@ -303,19 +308,52 @@ async function archiveDigest(digest) {
 
 // --- digest building ----------------------------------------------------
 
-function buildDigestText(p, summary, kind) {
-  const lines = [
-    `GovDAO Digest - Prop #${p.id} ${kind === "new" ? "(new proposal)" : kind === "status" ? "(status change)" : "(new votes)"}`,
-    ``,
-    p.title,
-    ``,
-    summary,
-    ``,
+function tierLine(snap) {
+  if (!snap) return "";
+  const parts = [];
+  for (const tier of ["T1", "T2", "T3"]) {
+    const y = snap.counts.YES[tier] || 0;
+    const n = snap.counts.NO[tier] || 0;
+    const a = snap.counts.ABSTAIN[tier] || 0;
+    parts.push(`${tier}: YES ${y}, NO ${n}, ABSTAIN ${a}`);
+  }
+  return parts.join(". ") + ".";
+}
+
+// One digest message. `ev` is { kind, reasons, prevStatus, prevSnap,
+// snap }. The summary is the what-changes text, not a rewording; the
+// vote block names the movement that triggered the digest.
+function buildDigestText(p, summary, ev) {
+  const kind = ev.kind;
+  const label =
+    kind === "new" ? "new proposal" : kind === "status" ? "status change" : "new votes";
+  const header = `GovDAO Digest - Prop #${p.id} (${label}${ev.reasons ? `: ${ev.reasons.join("; ")}` : ""})`;
+  const lines = [header, ``, p.title, ``, `What changes if this passes:`, summary, ``];
+  const snap = ev.snap;
+  if (snap) {
+    lines.push(
+      `Votes: YES ${snap.yesPct ?? "?"}%, NO ${snap.noPct ?? "?"}%, ABSTAIN ${snap.abstainPct ?? "?"}% (${snap.total} voter${snap.total === 1 ? "" : "s"})`,
+      tierLine(snap)
+    );
+    if (kind === "votes" && ev.prevSnap) {
+      const moves = [];
+      if (snap.leader && ev.prevSnap.leader !== snap.leader) {
+        moves.push(`${snap.leader} took the lead`);
+      }
+      if (snap.close) moves.push("this one is close");
+      else if (snap.leader && snap.margin !== null) moves.push(`${snap.leader} leads by ${snap.margin} points`);
+      if (moves.length) lines.push(`Vote movement: ${moves.join("; ")}.`);
+    }
+    if (kind === "status" && ev.prevStatus) {
+      lines.push(`Status changed: ${ev.prevStatus} -> ${p.status}.`);
+    }
+    lines.push(``);
+  }
+  lines.push(
     `Author: ${p.author}`,
     `Status: ${p.status}`,
-    `Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%`,
-    `Read and vote: ${govdao.detailUrl(p.id)}`,
-  ];
+    `Read and vote: ${govdao.detailUrl(p.id)}`
+  );
   return lines.join("\n");
 }
 
@@ -332,7 +370,7 @@ async function pollOnce(state) {
     const statusChanged = prev && prev.status !== item.status;
     // Detail pages carry the vote percentages, so fetch one when the
     // proposal is new, its list status changed, or it is still open and
-    // we have not looked in the last hour (that is how new votes show up).
+    // we have not looked in the last hour.
     const needsDetail =
       isNew ||
       statusChanged ||
@@ -348,22 +386,43 @@ async function pollOnce(state) {
         detail = prev && prev.detail;
       }
     }
+    // Votes pages are cheap and carry the per-tier counts, so fetch one
+    // for every open proposal on every poll: that is how vote movement
+    // is tracked. Closed proposals keep their last votes; a proposal
+    // with no stored votes yet gets one fetch to backfill it (the
+    // first run of this code has no votes stored for any proposal).
+    let votes = prev && prev.votes;
+    if (isNew || statusChanged || item.status === "ACTIVE" || !votes) {
+      try {
+        votes = await govdao.fetchProposalVotes(item.id);
+      } catch (err) {
+        log(`votes fetch failed for prop #${item.id}: ${err.message}`);
+        votes = prev && prev.votes;
+      }
+    }
     const full = { ...item, ...(detail || {}) };
-    const votesSig = detail
-      ? `${detail.yesPct}/${detail.noPct}/${detail.abstainPct}`
-      : prev && prev.votesSig;
-    const votesChanged = prev && prev.votesSig && votesSig !== prev.votesSig;
+    const snap = govdao.voteSnapshot(detail || null, votes || null);
+    const voteEv =
+      !isNew && !statusChanged
+        ? govdao.voteEvent(prev && prev.voteSnap, snap)
+        : null;
 
     state.proposals[item.id] = {
       ...full,
-      votesSig,
       lastDetailFetch: (detail && detail.lastDetailFetch) || (prev && prev.lastDetailFetch) || 0,
       detail: detail || (prev && prev.detail) || null,
+      votes: votes || (prev && prev.votes) || null,
+      voteSnap: snap,
+      whatChanges: (prev && prev.whatChanges) || null,
     };
 
-    if (isNew) events.push({ kind: "new", proposal: state.proposals[item.id] });
-    else if (statusChanged) events.push({ kind: "status", proposal: state.proposals[item.id] });
-    else if (votesChanged) events.push({ kind: "votes", proposal: state.proposals[item.id] });
+    if (isNew) {
+      events.push({ kind: "new", proposal: state.proposals[item.id], snap, prevStatus: null, prevSnap: null, reasons: null });
+    } else if (statusChanged) {
+      events.push({ kind: "status", proposal: state.proposals[item.id], snap, prevStatus: prev.status, prevSnap: prev.voteSnap || null, reasons: null });
+    } else if (voteEv) {
+      events.push({ kind: "votes", proposal: state.proposals[item.id], snap, prevStatus: null, prevSnap: prev.voteSnap || null, reasons: voteEv.reasons });
+    }
   }
 
   // Archive anything that was sent but not archived (e.g. the realm was
@@ -381,7 +440,7 @@ async function pollOnce(state) {
   for (const ev of events) {
     const p = ev.proposal;
     const summary = await summarize(p);
-    const text = buildDigestText(p, summary, ev.kind);
+    const text = buildDigestText(p, summary, ev);
     const digest = {
       proposalId: p.id,
       title: p.title,
@@ -390,9 +449,19 @@ async function pollOnce(state) {
       hash: crypto.createHash("sha256").update(text).digest("hex"),
       kind: ev.kind,
       status: p.status,
+      yesPct: ev.snap ? ev.snap.yesPct : null,
+      noPct: ev.snap ? ev.snap.noPct : null,
+      abstainPct: ev.snap ? ev.snap.abstainPct : null,
+      voteTotal: ev.snap ? ev.snap.total : null,
+      leader: ev.snap ? ev.snap.leader : null,
+      close: ev.snap ? ev.snap.close : false,
+      reasons: ev.reasons || null,
       createdAt: new Date().toISOString(),
       archived: false,
     };
+    // Remember the latest what-changes text per proposal, so the bot
+    // and the web page can show it without another Groq call.
+    state.proposals[p.id].whatChanges = summary;
     const targets = await subscriberChatIds();
     for (const chatId of targets) {
       try {
