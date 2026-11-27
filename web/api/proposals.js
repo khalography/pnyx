@@ -5,12 +5,18 @@
 //
 //   GET /api/proposals          live proposals, page 1 (5 newest)
 //   GET /api/proposals?page=2   live proposals, page N
-//   GET /api/proposals?id=43    one proposal: detail + votes
+//   GET /api/proposals?id=43    one proposal: detail + votes, the
+//                               worker's latest what-changes summary
+//                               (extractive fallback when the worker
+//                               has not digested it yet), and the vote
+//                               snapshot (leader, margin, close,
+//                               per-tier counts).
 //
 // Response is JSON. Errors come back as { error: "..." } with a 502,
 // so the page can say so instead of failing silently.
 
 const govdao = require("./govdao");
+const store = require("./store");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
@@ -28,7 +34,23 @@ module.exports = async (req, res) => {
         govdao.fetchProposalDetail(pid),
         govdao.fetchProposalVotes(pid).catch(() => null),
       ]);
-      res.status(200).json({ proposal: detail, votes });
+      // The worker's latest what-changes text, if it has digested this
+      // proposal. A store failure must not break the response: fall
+      // back to the extractive version built from the live detail.
+      let whatChanges = null;
+      try {
+        const state = await store.getWorkerState(null);
+        const entry = state && state.proposals && state.proposals[pid];
+        whatChanges = (entry && entry.whatChanges) || null;
+      } catch {
+        whatChanges = null;
+      }
+      res.status(200).json({
+        proposal: detail,
+        votes,
+        voteSnapshot: govdao.voteSnapshot(detail, votes),
+        whatChanges: whatChanges || govdao.extractiveWhatChanges(detail),
+      });
       return;
     }
     const page = Number(url.searchParams.get("page") || 1) || 1;
