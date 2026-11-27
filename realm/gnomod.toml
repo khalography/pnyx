@@ -1,3 +1,8 @@
+# Replace the address below with the deployer's Adena address before
+# deploying from the Gno Playground. The address here is the worker key
+# address, used as a placeholder only because gno test needs a valid
+# bech32 address in the module path (a literal ADENA_ADDRESS placeholder
+# makes the test harness refuse the package). The Playground deploy will
+# fail if this still names an address other than the deployer's.
 module = "gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/govdaodigest"
-
-gno = "v1.8.0"
+gno = "0.9"
