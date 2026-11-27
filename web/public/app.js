@@ -20,7 +20,7 @@ function proposalCard(p) {
     "<h3>Prop #" + p.id + " - " + escapeHtml(p.title) + "</h3>" +
     "<p>" + escapeHtml(p.author) + " &middot; " + escapeHtml(p.status) +
     " &middot; Tiers: " + escapeHtml(p.tiers) + "</p>" +
-    '<p><a href="/proposal.html?id=' + p.id + '">Plain-English summary</a>' +
+    '<p><a href="/proposal.html?id=' + p.id + '">What changes if it passes</a>' +
     " &middot; " +
     '<a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '">Read and vote on gno.land</a></p>' +
     "</div>"
@@ -32,6 +32,12 @@ function digestCard(d) {
     '<div class="card">' +
     "<h3>Prop #" + d.proposalId + " - " + escapeHtml(d.title) + "</h3>" +
     "<p>" + escapeHtml(d.summary) + "</p>" +
+    (d.yesPct !== null && d.yesPct !== undefined
+      ? "<p>Votes: YES " + d.yesPct + "%, NO " + d.noPct + "%, ABSTAIN " + d.abstainPct +
+        "% (" + (d.voteTotal ?? "?") + " voter" + (d.voteTotal === 1 ? "" : "s") + ")" +
+        (d.leader ? " - " + escapeHtml(d.leader) + " leads" : "") +
+        (d.close ? ", close." : ".") + "</p>"
+      : "") +
     '<p class="muted">Digest kind: ' + escapeHtml(d.kind) +
     " &middot; Status: " + escapeHtml(d.status) +
     " &middot; " + escapeHtml(d.createdAt) +
