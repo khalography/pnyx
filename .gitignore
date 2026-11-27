@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Local env files - secrets live here, never commit them.
+# (UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, bot tokens.)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+
+# Vercel
+.vercel
+
+# Logs
+*.log
