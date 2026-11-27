@@ -169,9 +169,9 @@ function parseVotesPage(html, id) {
   const votes = { YES: [], NO: [], ABSTAIN: [] };
   let current = null;
   for (const line of lines) {
-    const head = line.match(/^(YES|NO|ABSTAIN) from (T\d) \(VPPM \d+\):$/);
+    const head = line.match(/^(YES|NO|ABSTAIN) from (T\d) \(VPPM (\d+)\):$/);
     if (head) {
-      current = { option: head[1], tier: head[2], voters: [] };
+      current = { option: head[1], tier: head[2], vppm: Number(head[3]), voters: [] };
       votes[head[1]].push(current);
       continue;
     }
@@ -215,6 +215,98 @@ async function fetchProposalVotes(id) {
   return parseVotesPage(await fetchText(votesUrl(id)), id);
 }
 
+// Summarise one proposal's vote position from its detail page and its
+// votes page. Leader and margin come from the detail page's overall
+// percentages (the authoritative outcome, computed from the current
+// member set); per-tier counts come from the votes page. "Close" means
+// the top two options are within 10 points. Fields are null when the
+// numbers are not available (e.g. the detail fetch failed).
+function voteSnapshot(detail, votes) {
+  const yes = detail ? detail.yesPct : null;
+  const no = detail ? detail.noPct : null;
+  const ab = detail ? detail.abstainPct : null;
+  const counts = { YES: {}, NO: {}, ABSTAIN: {} };
+  let total = 0;
+  if (votes && votes.votes) {
+    for (const opt of ["YES", "NO", "ABSTAIN"]) {
+      for (const g of votes.votes[opt] || []) {
+        counts[opt][g.tier] = (counts[opt][g.tier] || 0) + g.voters.length;
+        total += g.voters.length;
+      }
+    }
+  }
+  const totals = {};
+  for (const opt of ["YES", "NO", "ABSTAIN"]) {
+    totals[opt] = Object.values(counts[opt]).reduce((a, b) => a + b, 0);
+  }
+  let leader = null;
+  let margin = null;
+  if (typeof yes === "number" && typeof no === "number" && typeof ab === "number") {
+    const ranked = [["YES", yes], ["NO", no], ["ABSTAIN", ab]].sort((a, b) => b[1] - a[1]);
+    if (ranked[0][1] > 0) {
+      leader = ranked[0][0];
+      margin = ranked[0][1] - ranked[1][1];
+    }
+  }
+  return {
+    yesPct: yes,
+    noPct: no,
+    abstainPct: ab,
+    total,
+    counts,
+    totals,
+    leader,
+    margin,
+    close: leader !== null && margin !== null && margin <= 10,
+  };
+}
+
+// Compare two snapshots and say whether the change is worth a digest.
+// A votes digest goes out only when the move matters: the leader
+// flipped, the margin moved by 10 points or more, the first votes
+// landed, or the proposal became close. Anything smaller is recorded
+// silently, so one new vote on a 100-0 proposal does not ping everyone.
+// Returns { reasons } or null.
+function voteEvent(prev, next) {
+  if (!prev || !next) return null;
+  const same =
+    next.total === prev.total &&
+    next.yesPct === prev.yesPct &&
+    next.noPct === prev.noPct &&
+    next.abstainPct === prev.abstainPct;
+  if (same) return null;
+  const reasons = [];
+  if (prev.total === 0 && next.total > 0) reasons.push("first votes");
+  if (prev.leader && next.leader && prev.leader !== next.leader) {
+    reasons.push(`leader flipped to ${next.leader}`);
+  }
+  if (
+    prev.margin !== null && prev.margin !== undefined &&
+    next.margin !== null && next.margin !== undefined &&
+    Math.abs(next.margin - prev.margin) >= 10
+  ) {
+    reasons.push("margin moved 10+ points");
+  }
+  if (!prev.close && next.close) reasons.push("now close");
+  if (reasons.length === 0) return null;
+  return { reasons };
+}
+
+// What changes if this proposal passes, from the proposal's own words
+// only (no LLM). Used when no Groq key is set, and as the live fallback
+// in the bot and the web page for a proposal the worker has not digested
+// yet. It states the description's own first sentences and what the
+// executor will run; it never invents an implication.
+function extractiveWhatChanges(p) {
+  const flat = String((p && p.description) || "").replace(/\s+/g, " ").trim();
+  const parts = flat.match(/[^.!?]+[.!?]+["')]?/g) || (flat ? [flat] : []);
+  const bits = parts.slice(0, 2).join(" ").trim();
+  const out = [];
+  if (bits) out.push(bits);
+  if (p && p.executorRealm) out.push(`If it passes, the executor ${p.executorRealm} runs it.`);
+  return out.join(" ") || "The proposal text does not say what changes.";
+}
+
 module.exports = {
   DEFAULT_BASE,
   baseUrl,
@@ -229,4 +321,7 @@ module.exports = {
   fetchAllProposals,
   fetchProposalDetail,
   fetchProposalVotes,
+  voteSnapshot,
+  voteEvent,
+  extractiveWhatChanges,
 };
