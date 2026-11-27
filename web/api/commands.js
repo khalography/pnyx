@@ -26,15 +26,15 @@ const govdao = require("./govdao");
 
 function helpText() {
   return [
-    "GovDAO Digest - plain-English digests of GovDAO proposals on Gno.land.",
+    "GovDAO Digest - what changes if a GovDAO proposal passes, on Gno.land.",
     "",
     "/subscribe - get each new digest in this chat",
     "/unsubscribe - stop the digests",
     "/proposals - live GovDAO proposals with their status",
-    "/proposal <id> - one proposal in plain English, with a vote link",
+    "/proposal <id> - what changes if it passes, plus live votes by tier, with a vote link",
     "",
     "GovDAO proposals have no deadline: they stay open until accepted or denied.",
-    "The digest covers new proposals, status changes, and new votes.",
+    "The digest covers new proposals, status changes, and vote movement that matters: a leader flip, a margin move of 10 points or more, first votes, or a proposal becoming close.",
   ].join("\n");
 }
 
@@ -50,13 +50,16 @@ function formatProposalsList(items) {
   return lines.join("\n");
 }
 
-function formatProposalDetail(p, votes, realmPath) {
+function formatProposalDetail(p, votes, realmPath, whatChanges) {
   const lines = [
     `Prop #${p.id} - ${p.title}`,
     ``,
+  ];
+  if (whatChanges) lines.push(`What changes if this passes:`, whatChanges, ``);
+  lines.push(
     `Author: ${p.author}`,
     `Status: ${p.status}`,
-  ];
+  );
   if (p.deniedReason) lines.push(`Denial reason: ${p.deniedReason}`);
   lines.push(`Tiers able to vote: ${p.tiers}`);
   lines.push(
@@ -66,11 +69,21 @@ function formatProposalDetail(p, votes, realmPath) {
   lines.push(``);
   if (p.description) lines.push(p.description, ``);
   if (votes) {
-    const counts = {};
-    for (const opt of ["YES", "NO", "ABSTAIN"]) {
-      counts[opt] = votes.votes[opt].reduce((n, g) => n + g.voters.length, 0);
+    const snap = govdao.voteSnapshot(p, votes);
+    lines.push(`Voters so far: ${snap.total} (YES ${snap.totals.YES}, NO ${snap.totals.NO}, ABSTAIN ${snap.totals.ABSTAIN})`);
+    for (const tier of ["T1", "T2", "T3"]) {
+      const y = snap.counts.YES[tier] || 0;
+      const n = snap.counts.NO[tier] || 0;
+      const a = snap.counts.ABSTAIN[tier] || 0;
+      lines.push(`${tier}: YES ${y}, NO ${n}, ABSTAIN ${a}`);
     }
-    lines.push(`Voters so far: ${votes.total} (YES ${counts.YES}, NO ${counts.NO}, ABSTAIN ${counts.ABSTAIN})`);
+    if (snap.leader && snap.margin !== null) {
+      lines.push(
+        snap.close
+          ? `${snap.leader} leads by ${snap.margin} points - this one is close.`
+          : `${snap.leader} leads by ${snap.margin} points.`
+      );
+    }
     for (const opt of ["YES", "NO", "ABSTAIN"]) {
       for (const g of votes.votes[opt]) {
         if (g.voters.length) lines.push(`${opt} ${g.tier}: ${g.voters.join(", ")}`);
@@ -88,6 +101,19 @@ function formatProposalDetail(p, votes, realmPath) {
 
 function createHandler({ send, store, realmPath }) {
   const realm = (realmPath || "").trim();
+
+  // The worker's latest what-changes text for one proposal, if it has
+  // digested it. A store failure here must not break the command: the
+  // caller falls back to the extractive version.
+  async function storedWhatChanges(id) {
+    try {
+      const state = await store.getWorkerState(null);
+      const entry = state && state.proposals && state.proposals[id];
+      return (entry && entry.whatChanges) || null;
+    } catch {
+      return null;
+    }
+  }
 
   async function handleMessage(msg) {
     const chatId = msg.chat && msg.chat.id;
@@ -126,7 +152,9 @@ function createHandler({ send, store, realmPath }) {
           govdao.fetchProposalDetail(id),
           govdao.fetchProposalVotes(id).catch(() => null),
         ]);
-        await send(chatId, formatProposalDetail(detail, votes, realm));
+        const stored = await storedWhatChanges(id);
+        const whatChanges = stored || govdao.extractiveWhatChanges(detail);
+        await send(chatId, formatProposalDetail(detail, votes, realm, whatChanges));
       } else {
         await send(chatId, `Unknown command ${cmd}.\n\n${helpText()}`);
       }
