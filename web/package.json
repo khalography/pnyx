@@ -1,0 +1,15 @@
+{
+  "name": "govdao-digest-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GovDAO Digest site and Telegram webhook (Vercel serverless, Root Directory web/)",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.35.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}
