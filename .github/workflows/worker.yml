@@ -115,10 +115,18 @@ jobs:
         run: |
           git config user.name "govdao-digest-worker"
           git config user.email "govdao-digest-worker@users.noreply.github.com"
-          git add web/public/digests.json
-          if git diff --cached --quiet; then
-            echo "no new digests, nothing to commit"
+          # The worker only writes digests.json when an event happened,
+          # so on a quiet run the file does not exist and a bare
+          # `git add` fails the whole run (exit 128). Skip the step
+          # when there is nothing to commit.
+          if [ -f web/public/digests.json ]; then
+            git add web/public/digests.json
+            if git diff --cached --quiet; then
+              echo "no new digests, nothing to commit"
+            else
+              git commit -m "digests: update web/public/digests.json"
+              git push
+            fi
           else
-            git commit -m "digests: update web/public/digests.json"
-            git push
+            echo "no digests file, nothing to commit"
           fi
