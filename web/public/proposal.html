@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proposal - GovDAO Digest</title>
-<meta name="description" content="One GovDAO proposal in plain English, with its votes.">
+<meta name="description" content="What changes if this GovDAO proposal passes, with its live votes.">
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
   :root {
@@ -78,6 +78,9 @@ async function load() {
     const v = data.votes;
     let html = '<div class="card"><h2>Prop #' + p.id + " - " + escapeHtml(p.title) + "</h2>";
     html += "<p>" + escapeHtml(p.author) + " &middot; Status: " + escapeHtml(p.status) + "</p>";
+    if (data.whatChanges) {
+      html += "<h3>What changes if this passes</h3><p>" + escapeHtml(data.whatChanges) + "</p>";
+    }
     html += "<p>Votes: YES " + (p.yesPct ?? "?") + "%, NO " + (p.noPct ?? "?") + "%, ABSTAIN " + (p.abstainPct ?? "?") + "%</p>";
     if (p.executorRealm) html += "<p>Executor: " + escapeHtml(p.executorRealm) + "</p>";
     if (p.deniedReason) html += "<p>Denial reason: " + escapeHtml(p.deniedReason) + "</p>";
@@ -87,6 +90,18 @@ async function load() {
     if (v) {
       html += '<div class="card"><h3>Voter breakdown</h3>';
       html += "<p>" + v.total + " voter(s) so far.</p>";
+      const snap = data.voteSnapshot;
+      if (snap) {
+        for (const tier of ["T1", "T2", "T3"]) {
+          const y = (snap.counts.YES && snap.counts.YES[tier]) || 0;
+          const n = (snap.counts.NO && snap.counts.NO[tier]) || 0;
+          const a = (snap.counts.ABSTAIN && snap.counts.ABSTAIN[tier]) || 0;
+          html += "<p>" + tier + ": YES " + y + ", NO " + n + ", ABSTAIN " + a + "</p>";
+        }
+        if (snap.leader && snap.margin !== null) {
+          html += "<p>" + escapeHtml(snap.leader) + " leads by " + snap.margin + " points" + (snap.close ? " - this one is close." : ".") + "</p>";
+        }
+      }
       for (const opt of ["YES", "NO", "ABSTAIN"]) {
         for (const g of v.votes[opt]) {
           if (g.voters.length) {
