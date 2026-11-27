@@ -1,12 +1,14 @@
 # GovDAO Digest
 
-Plain-English digests of GovDAO proposals (`gno.land/r/gov/dao` on the
+What changes if a GovDAO proposal passes (`gno.land/r/gov/dao` on the
 Onyx testnet), delivered on Telegram and archived on chain so anyone can
-check them. Built for the Gnome Tavern hackathon.
+check it. Built for the Gnome Tavern hackathon. The proposals are already
+written in simple English, so the digest does not reword them: it says
+what the proposal would change, and it follows the votes.
 
 GovDAO proposals have no deadline field: they stay open until accepted or
 denied. So the digest triggers on new proposals, status changes
-(accepted/denied), and new votes, not on deadlines.
+(accepted/denied), and vote movement that matters, not on deadlines.
 
 ## How it works
 
@@ -15,8 +17,13 @@ GovDAO pages (gnoweb Render HTML)
         |
         v
 worker/ -- GitHub Actions, every 10 minutes, one poll (--once)
-        |   - new proposal / status change / new votes -> digest
-        |   - summary via Groq, or extractive fallback with no key
+        |   - new proposal / status change / vote movement that
+        |     matters (leader flip, margin move of 10+ points,
+        |     first votes, proposal became close) -> digest.
+        |     Smaller moves are recorded silently, so one new vote
+        |     on a 100-0 proposal does not ping everyone.
+        |   - what-changes summary via Groq, or extractive fallback
+        |     with no key (the proposal's own words + executor)
         |   - state (last-seen proposals) in Upstash Redis, so the
         |     fresh runner each time still knows what it has seen
         +-- sends the digest on Telegram (bot + subscribers)
@@ -152,8 +159,12 @@ Env vars (all optional except where noted):
 | `RELAY_CMD` | `python3 ~/workspace/gnome-tavern/rpc-relay.py` | Relay restart command. Only used when `RPC_URL` points at the local relay. |
 
 Groq is called only when a proposal is new or changed, never on every
-poll. The first run treats every existing proposal as new and writes
-one digest per proposal; afterwards only changes produce digests.
+poll. The prompt asks what changes if the proposal passes: who gains or
+loses voting power, what the executor runs, what happens next. It does
+not ask for a rewording, because the proposals are already plain
+English. The first run treats every existing proposal as new and writes
+one digest per proposal; afterwards only changes produce digests, and a
+votes digest only when the move matters (see above).
 
 ## Telegram bot
 
@@ -278,7 +289,9 @@ serverless function.
 
 - `GET /api/proposals` - live proposals, page 1 (5 newest).
 - `GET /api/proposals?page=2` - live proposals, page N.
-- `GET /api/proposals?id=43` - one proposal: detail + votes.
+- `GET /api/proposals?id=43` - one proposal: detail + votes, the
+  worker's latest what-changes summary, and the vote snapshot
+  (leader, margin, close, per-tier counts).
 - `POST /api/telegram` - the Telegram webhook (see the bot section).
 - `GET /digests.json` - past digests, written by the worker. If the
   file is absent the page says no digests are archived yet.
@@ -310,6 +323,29 @@ description, with no LLM call at all.
 ## Verification done (2026-11-27)
 
 - `gno fmt -diff` clean on `realm/`.
+- Vote tracking + what-changes summaries (2026-11-27): `voteSnapshot`
+  / `voteEvent` / `extractiveWhatChanges` simulated with live #43 data
+  plus synthetic snapshots: first votes fires, leader flip + margin
+  move + now-close fires, a small margin move stays silent, one more
+  vote on 100-0 stays silent, no change stays silent. Sample votes
+  digest names the flip, the per-tier counts and the close call.
+  `proposal.html` and `index.html` + `app.js` rendered in jsdom with
+  fixture API responses: what-changes section, per-tier counts, leader
+  line and digest vote line all render. Worker `--once` against live
+  GovDAO with the Upstash store: the store was empty, so the run
+  treated all 44 as new (the documented first-run behaviour) and
+  seeded the state with per-proposal vote snapshots (e.g. #43: total 1,
+  YES leads by 100) and extractive what-changes text; no Telegram
+  targets, no archive. `GET /api/proposals?id=43` handler tested live:
+  200, stored what-changes + vote snapshot + votes.
+- Workflow file fix (2026-11-27): the scheduled worker had never run.
+  All 11 runs failed at parse time because `secrets` was used in two
+  step `if:` conditions, which GitHub does not allow there
+  ("Unrecognized named-value: 'secrets'", lines 69 and 77). Fixed by
+  computing `ARCHIVE_SECRETS_SET` once in job-level `env:` and testing
+  `env.ARCHIVE_SECRETS_SET == 'true'` in the steps. actionlint 1.7.7
+  reproduces the 6 errors on the old file and passes clean on the
+  fixed file. The next scheduled run is the live proof.
 - Parser verified against live GovDAO pages: list (5 proposals),
   detail #43 (title, author, description, executor, status, 100/0/0
   percents), votes #43 (1 voter, @aeddi, YES T1). Detail pages live
@@ -339,7 +375,10 @@ description, with no LLM call at all.
 - `node --check` clean on every JS file added or changed
   (`web/api/store.js`, `web/api/commands.js`, `web/api/telegram.js`,
   `bot/index.js`, `worker/index.js`).
-- Workflow YAML parses (checked with Python yaml).
+- Workflow YAML parses (checked with Python yaml). Note: YAML parsing
+  does not catch GitHub expression errors. The `secrets`-in-`if:` bug
+  below passed this check and failed all 11 runs; actionlint is the
+  check that catches it (see the workflow fix in Verification done).
 - Webhook simulated locally with fake Telegram updates: GET returns 405,
   a wrong secret returns 401, `/subscribe` returns 200 with the
   subscribed reply and records the chat id, a second `/subscribe`
@@ -368,7 +407,9 @@ description, with no LLM call at all.
   deployed realm and `REALM_PATH` set; the archive call itself is the
   same `gnokey maketx call` that landed on the local chain).
 - Groq summaries (no key was available during the build; the code path
-  is the same OpenAI-compatible call the portfolio bot uses live).
+  is the same OpenAI-compatible call the portfolio bot uses live). The
+  what-changes prompt is new and untested live; the extractive fallback
+  is what the dry runs exercised.
 - The bot against a real Telegram token (no bot exists yet), the real
   webhook against Telegram, and the Vercel deployment of `web/`.
 - The GitHub Actions run (no repo exists yet) and the Upstash store
