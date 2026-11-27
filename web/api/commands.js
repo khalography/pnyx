@@ -1,0 +1,157 @@
+// web/api/commands.js - the Telegram bot's commands, shared by the
+// long-poll bot (bot/index.js) and the Vercel webhook (web/api/telegram.js).
+//
+// Create a handler with the pieces that differ between the two:
+//
+//   createHandler({ send, store, realmPath })
+//     send(chatId, text)  - delivers one message (Telegram sendMessage)
+//     store               - the subscriber store (web/api/store.js)
+//     realmPath           - optional, only used to link the digest realm
+//
+// handleMessage(msg) then runs one incoming Telegram message through
+// the commands. All subscriber state goes through the store, so the
+// webhook stays stateless. A store that throws with code
+// STORE_NOT_PERSISTENT (the webhook's guard when Upstash is not
+// configured on Vercel) gets a plain-English reply instead of the
+// generic failure message.
+//
+// Why the bot keeps its own subscriber list: subscribing on chain means
+// calling the realm's Subscribe as the subscriber's own wallet, which the
+// bot cannot do for someone else (caller auth binds to the signing key).
+// Anyone who also wants to be on the realm's registry can call Subscribe
+// on the realm page with their own Adena wallet; the web explainer links
+// to it.
+
+const govdao = require("./govdao");
+
+function helpText() {
+  return [
+    "GovDAO Digest - plain-English digests of GovDAO proposals on Gno.land.",
+    "",
+    "/subscribe - get each new digest in this chat",
+    "/unsubscribe - stop the digests",
+    "/proposals - live GovDAO proposals with their status",
+    "/proposal <id> - one proposal in plain English, with a vote link",
+    "",
+    "GovDAO proposals have no deadline: they stay open until accepted or denied.",
+    "The digest covers new proposals, status changes, and new votes.",
+  ].join("\n");
+}
+
+function formatProposalsList(items) {
+  const lines = ["Live GovDAO proposals (newest first):", ""];
+  for (const p of items) {
+    lines.push(`Prop #${p.id} - ${p.title}`);
+    lines.push(`  ${p.author} - ${p.status} - YES/NO/ABSTAIN votes on the detail page`);
+    lines.push(`  ${govdao.detailUrl(p.id)}`);
+    lines.push("");
+  }
+  lines.push("Use /proposal <id> for one proposal in plain English.");
+  return lines.join("\n");
+}
+
+function formatProposalDetail(p, votes, realmPath) {
+  const lines = [
+    `Prop #${p.id} - ${p.title}`,
+    ``,
+    `Author: ${p.author}`,
+    `Status: ${p.status}`,
+  ];
+  if (p.deniedReason) lines.push(`Denial reason: ${p.deniedReason}`);
+  lines.push(`Tiers able to vote: ${p.tiers}`);
+  lines.push(
+    `Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%`
+  );
+  if (p.executorRealm) lines.push(`Executor: ${p.executorRealm}`);
+  lines.push(``);
+  if (p.description) lines.push(p.description, ``);
+  if (votes) {
+    const counts = {};
+    for (const opt of ["YES", "NO", "ABSTAIN"]) {
+      counts[opt] = votes.votes[opt].reduce((n, g) => n + g.voters.length, 0);
+    }
+    lines.push(`Voters so far: ${votes.total} (YES ${counts.YES}, NO ${counts.NO}, ABSTAIN ${counts.ABSTAIN})`);
+    for (const opt of ["YES", "NO", "ABSTAIN"]) {
+      for (const g of votes.votes[opt]) {
+        if (g.voters.length) lines.push(`${opt} ${g.tier}: ${g.voters.join(", ")}`);
+      }
+    }
+    lines.push(``);
+  }
+  lines.push(`Read and vote: ${govdao.detailUrl(p.id)}`);
+  lines.push(`(The vote buttons live on that page. Connect Adena to sign your vote.)`);
+  if (realmPath) {
+    lines.push(`Digest realm: https://latest.testnets.gno.land/r/${realmPath.replace(/^gno\.land\/r\//, "")}`);
+  }
+  return lines.join("\n");
+}
+
+function createHandler({ send, store, realmPath }) {
+  const realm = (realmPath || "").trim();
+
+  async function handleMessage(msg) {
+    const chatId = msg.chat && msg.chat.id;
+    const text = (msg.text || "").trim();
+    if (!chatId || !text.startsWith("/")) return;
+    const [cmd, ...rest] = text.split(/\s+/);
+    const arg = rest.join(" ").trim();
+
+    try {
+      if (cmd === "/start") {
+        await send(chatId, helpText());
+      } else if (cmd === "/subscribe") {
+        const added = await store.addSubscriber(chatId);
+        await send(
+          chatId,
+          added
+            ? "Subscribed. You will get each new GovDAO digest here as it is published."
+            : "You are already subscribed."
+        );
+      } else if (cmd === "/unsubscribe") {
+        const removed = await store.removeSubscriber(chatId);
+        await send(
+          chatId,
+          removed ? "Unsubscribed. No more digests." : "You were not subscribed."
+        );
+      } else if (cmd === "/proposals") {
+        const items = await govdao.fetchListPage(1);
+        await send(chatId, formatProposalsList(items));
+      } else if (cmd === "/proposal") {
+        const id = Number(arg);
+        if (!arg || !Number.isInteger(id) || id <= 0) {
+          await send(chatId, "Give a proposal number, like /proposal 43.");
+          return;
+        }
+        const [detail, votes] = await Promise.all([
+          govdao.fetchProposalDetail(id),
+          govdao.fetchProposalVotes(id).catch(() => null),
+        ]);
+        await send(chatId, formatProposalDetail(detail, votes, realm));
+      } else {
+        await send(chatId, `Unknown command ${cmd}.\n\n${helpText()}`);
+      }
+    } catch (err) {
+      if (err && err.code === "STORE_NOT_PERSISTENT") {
+        try {
+          await send(
+            chatId,
+            "Subscriptions are not set up yet. The bot owner still needs to connect the subscriber store."
+          );
+        } catch {
+          // The send itself failed; nothing more to do.
+        }
+        return;
+      }
+      console.error(new Date().toISOString(), `handling ${cmd} failed:`, err.message);
+      try {
+        await send(chatId, "Sorry, that failed. The GovDAO pages may be unreachable right now. Try again in a bit.");
+      } catch {
+        // The send itself failed; nothing more to do.
+      }
+    }
+  }
+
+  return { handleMessage };
+}
+
+module.exports = { createHandler, helpText, formatProposalsList, formatProposalDetail };
