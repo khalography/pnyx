@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal - GovDAO Digest</title>
+<meta name="description" content="One GovDAO proposal in plain English, with its votes.">
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root {
+    --green: #1d4d2b;
+    --cream: #f7f3e8;
+    --ink: #22301f;
+    --muted: #5c6b58;
+    --line: #ddd6c2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  header { background: var(--green); color: var(--cream); padding: 1.5rem 1rem; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+  .brand { display: flex; align-items: center; gap: 1rem; }
+  .brand img { width: 56px; height: 56px; border-radius: 10px; background: var(--cream); }
+  .brand h1 { margin: 0; font-size: 1.3rem; }
+  .brand a { color: var(--cream); text-decoration: none; }
+  main { padding: 1.5rem 0 3rem; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .muted { color: var(--muted); }
+  a { color: var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <a href="/"><img src="/logo.png" alt="GovDAO Digest logo" width="56" height="56"></a>
+    <h1><a href="/">GovDAO Digest</a></h1>
+  </div>
+</header>
+<main class="wrap">
+  <div id="proposal">
+    <div class="card muted">Loading proposal...</div>
+  </div>
+  <p><a href="/">Back to all proposals</a></p>
+</main>
+<script>
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function load() {
+  const box = document.getElementById("proposal");
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id || !/^\d+$/.test(id)) {
+    box.innerHTML = '<div class="card">Give a proposal number, like <a href="/proposal.html?id=43">/proposal.html?id=43</a>.</div>';
+    return;
+  }
+  try {
+    const res = await fetch("/api/proposals?id=" + id);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    const p = data.proposal;
+    const v = data.votes;
+    let html = '<div class="card"><h2>Prop #' + p.id + " - " + escapeHtml(p.title) + "</h2>";
+    html += "<p>" + escapeHtml(p.author) + " &middot; Status: " + escapeHtml(p.status) + "</p>";
+    html += "<p>Votes: YES " + (p.yesPct ?? "?") + "%, NO " + (p.noPct ?? "?") + "%, ABSTAIN " + (p.abstainPct ?? "?") + "%</p>";
+    if (p.executorRealm) html += "<p>Executor: " + escapeHtml(p.executorRealm) + "</p>";
+    if (p.deniedReason) html += "<p>Denial reason: " + escapeHtml(p.deniedReason) + "</p>";
+    if (p.description) html += "<p>" + escapeHtml(p.description).replace(/\n\n/g, "</p><p>") + "</p>";
+    html += '<p><a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '">Read and vote on gno.land</a> (connect Adena to sign your vote)</p>';
+    html += "</div>";
+    if (v) {
+      html += '<div class="card"><h3>Voter breakdown</h3>';
+      html += "<p>" + v.total + " voter(s) so far.</p>";
+      for (const opt of ["YES", "NO", "ABSTAIN"]) {
+        for (const g of v.votes[opt]) {
+          if (g.voters.length) {
+            html += "<p>" + opt + " " + escapeHtml(g.tier) + ": " + escapeHtml(g.voters.join(", ")) + "</p>";
+          }
+        }
+      }
+      html += "</div>";
+    }
+    box.innerHTML = html;
+    document.title = "Prop #" + p.id + " - GovDAO Digest";
+  } catch (err) {
+    box.innerHTML = '<div class="card muted">This proposal is unreachable right now (' + escapeHtml(err.message) + "). Try again in a bit.</div>";
+  }
+}
+
+load();
+</script>
+</body>
+</html>
