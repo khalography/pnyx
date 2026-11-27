@@ -10,7 +10,8 @@
 //   /subscribe        get each new digest in this chat
 //   /unsubscribe      stop the digests
 //   /proposals        live GovDAO proposals with their status
-//   /proposal <id>    one proposal in plain English, with a vote link
+//   /proposal <id>    what changes if it passes, plus live votes by tier,
+//                       with a vote link
 //
 // Plain Node, no dependencies.
 //
