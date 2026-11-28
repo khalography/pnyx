@@ -1,4 +1,4 @@
-// web/api/store.js - shared persistent store for GovDAO Digest.
+// web/api/store.js - shared persistent store for Pnyx.
 //
 // Upstash Redis over its REST API when UPSTASH_REDIS_REST_URL and
 // UPSTASH_REDIS_REST_TOKEN are set, otherwise local JSON files. The
