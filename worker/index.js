@@ -15,6 +15,10 @@
 //
 //   node worker/index.js          run the poll loop forever
 //   node worker/index.js --once   run one poll and exit (cron / testing)
+//   node worker/index.js --backfill
+//                                 archive past-tense digests for every
+//                                 accepted proposal not yet in digests.json
+//                                 (one manual run; NO Telegram sends)
 //
 // Env vars (all optional except where noted):
 //   REALM_PATH          gno.land/r/<address>/pnyx. Empty means
@@ -69,6 +73,7 @@ const forum = require("./forum");
 const store = require("../web/api/store");
 
 const ONCE = process.argv.includes("--once");
+const BACKFILL = process.argv.includes("--backfill");
 
 const cfg = {
   realmPath: (process.env.REALM_PATH || "").trim(),
@@ -115,18 +120,8 @@ function extractiveSummary(p) {
 // GovDAO proposals are already plain English, so the summary earns its
 // place by naming the concrete effect: who gains or loses voting power,
 // what the executor runs, and what happens next.
-async function groqSummary(p) {
-  const prompt = [
-    `Explain what changes if this GovDAO proposal passes. Write 2-3 short sentences in plain English.`,
-    `Be concrete: name the people or validators affected and the voting-power numbers from the title and description, say what the executor will do, and what happens next.`,
-    `Do not reword the description. Do not advise how to vote. No hype.`,
-    ``,
-    `Title: ${p.title}`,
-    `Author: ${p.author}`,
-    `Description: ${p.description}`,
-    `Executor: ${p.executorRealm || "not stated"}`,
-    `Status: ${p.status}. Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%.`,
-  ].join("\n");
+// Shared Groq chat call. `prompt` is the full user message.
+async function groqChat(prompt) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
   try {
@@ -157,6 +152,38 @@ async function groqSummary(p) {
   }
 }
 
+async function groqSummary(p) {
+  const prompt = [
+    `Explain what changes if this GovDAO proposal passes. Write 2-3 short sentences in plain English.`,
+    `Be concrete: name the people or validators affected and the voting-power numbers from the title and description, say what the executor will do, and what happens next.`,
+    `Do not reword the description. Do not advise how to vote. No hype.`,
+    ``,
+    `Title: ${p.title}`,
+    `Author: ${p.author}`,
+    `Description: ${p.description}`,
+    `Executor: ${p.executorRealm || "not stated"}`,
+    `Status: ${p.status}. Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%.`,
+  ].join("\n");
+  return groqChat(prompt);
+}
+
+// Past-tense version for the backfill: the proposal has already
+// passed, so the summary says what changed, not what would change.
+async function groqBackfillSummary(p) {
+  const prompt = [
+    `Explain what changed now that this GovDAO proposal has passed. Write 2-3 short sentences in plain English.`,
+    `Be concrete: name the people or validators affected and the voting-power numbers from the title and description, say what the executor did, and what happens next.`,
+    `Do not reword the description. Do not advise how to vote. No hype. No em dashes.`,
+    ``,
+    `Title: ${p.title}`,
+    `Author: ${p.author}`,
+    `Description: ${p.description}`,
+    `Executor: ${p.executorRealm || "not stated"}`,
+    `Status: ${p.status}. Votes: YES ${p.yesPct ?? "?"}%, NO ${p.noPct ?? "?"}%, ABSTAIN ${p.abstainPct ?? "?"}%.`,
+  ].join("\n");
+  return groqChat(prompt);
+}
+
 async function summarize(p) {
   if (!cfg.groqKey) return extractiveSummary(p);
   try {
@@ -165,6 +192,36 @@ async function summarize(p) {
     log(`Groq failed for prop #${p.id} (${err.message}), using extractive fallback`);
     return extractiveSummary(p);
   }
+}
+
+// Past-tense extractive fallback for the backfill: the proposal's own
+// words, plus what the executor did once it passed.
+function extractiveBackfillSummary(p) {
+  const flat = String((p && p.description) || "").replace(/\s+/g, " ").trim();
+  const parts = flat.match(/[^.!?]+[.!?]+["')]?/g) || (flat ? [flat] : []);
+  const bits = parts.slice(0, 2).join(" ").trim();
+  const out = [];
+  if (bits) out.push(bits);
+  if (p && p.executorRealm) out.push(`It passed, so the executor ${p.executorRealm} ran it.`);
+  return out.join(" ") || "The proposal text does not say what changed.";
+}
+
+// Backfill summary: past-tense Groq call when a key is set, extractive
+// fallback otherwise. Either way the result is normalised so it never
+// contains an em dash (Groq sometimes emits one despite the prompt).
+async function summarizeBackfill(p) {
+  let text;
+  if (!cfg.groqKey) {
+    text = extractiveBackfillSummary(p);
+  } else {
+    try {
+      text = await groqBackfillSummary(p);
+    } catch (err) {
+      log(`Groq backfill failed for prop #${p.id} (${err.message}), using extractive fallback`);
+      text = extractiveBackfillSummary(p);
+    }
+  }
+  return text.replace(/\u2014/g, " - ");
 }
 
 // --- Telegram -----------------------------------------------------------
@@ -327,9 +384,14 @@ function tierLine(snap) {
 function buildDigestText(p, summary, ev) {
   const kind = ev.kind;
   const label =
-    kind === "new" ? "new proposal" : kind === "status" ? "status change" : "new votes";
+    kind === "new" ? "new proposal"
+    : kind === "status" ? "status change"
+    : kind === "backfill" ? "passed"
+    : "new votes";
   const header = `Pnyx - Prop #${p.id} (${label}${ev.reasons ? `: ${ev.reasons.join("; ")}` : ""})`;
-  const lines = [header, ``, p.title, ``, `What changes if this passes:`, summary, ``];
+  const changesLine =
+    kind === "backfill" ? "What changed when this passed:" : "What changes if this passes:";
+  const lines = [header, ``, p.title, ``, changesLine, summary, ``];
   const snap = ev.snap;
   if (snap) {
     lines.push(
@@ -350,10 +412,14 @@ function buildDigestText(p, summary, ev) {
     }
     lines.push(``);
   }
+  const readLine =
+    kind === "backfill"
+      ? `Read the proposal: ${govdao.detailUrl(p.id)}`
+      : `Read and vote: ${govdao.detailUrl(p.id)}`;
   lines.push(
     `Author: ${p.author}`,
     `Status: ${p.status}`,
-    `Read and vote: ${govdao.detailUrl(p.id)}`
+    readLine
   );
   return lines.join("\n");
 }
@@ -526,13 +592,97 @@ async function pollOnce(state) {
       log(`archive failed for prop #${p.id}: ${err.message}`);
     }
     digests.unshift(digest);
-    saveJson(cfg.digestsFile, digests.slice(0, 50));
+    saveJson(cfg.digestsFile, digests.slice(0, 500));
     log(`digest for prop #${p.id} (${ev.kind}) sent to ${targets.length} chat(s), archived=${digest.archived}`);
   }
 
   state.lastPoll = new Date().toISOString();
   await store.setWorkerState(state);
   return events.length;
+}
+
+// --- backfill -----------------------------------------------------------
+//
+// One manual run: archive a past-tense digest for every ACCEPTED
+// proposal that is not already in digests.json, oldest first, so the
+// file reads chronologically. Each digest is archived on chain FIRST
+// and only then appended to digests.json and saved, so an interrupted
+// run keeps its progress and a re-run picks up only the missing ones.
+// A digest whose on-chain archive fails (or is unavailable) is never
+// written to digests.json. No Telegram sends happen anywhere in this
+// path: blasting 44 messages at subscribers is not a digest.
+//
+// Returns the number of proposals that failed (0 means everything is
+// archived or was already done).
+async function runBackfill() {
+  const list = await govdao.fetchAllProposals(10);
+  const accepted = list
+    .filter((p) => p.status === "ACCEPTED")
+    .sort((a, b) => a.id - b.id);
+  const digests = loadJson(cfg.digestsFile, []);
+  const done = new Set(digests.map((d) => d.proposalId));
+  let archived = 0;
+  let skipped = 0;
+  let failed = 0;
+  const failedIds = [];
+  log(`backfill starting: ${accepted.length} accepted proposals, ${done.size} already in digests.json`);
+  for (const item of accepted) {
+    if (done.has(item.id)) {
+      skipped++;
+      log(`backfill: prop #${item.id} already in digests.json, skipping`);
+      continue;
+    }
+    try {
+      const detail = await govdao.fetchProposalDetail(item.id);
+      const votes = await govdao.fetchProposalVotes(item.id);
+      const full = { ...item, ...detail };
+      const snap = govdao.voteSnapshot(detail, votes);
+      const summary = await summarizeBackfill(full);
+      const ev = { kind: "backfill", snap, prevStatus: null, prevSnap: null, reasons: null };
+      const text = buildDigestText(full, summary, ev);
+      const digest = {
+        proposalId: full.id,
+        title: full.title,
+        summary,
+        text,
+        hash: crypto.createHash("sha256").update(text).digest("hex"),
+        kind: "backfill",
+        status: full.status,
+        yesPct: snap ? snap.yesPct : null,
+        noPct: snap ? snap.noPct : null,
+        abstainPct: snap ? snap.abstainPct : null,
+        voteTotal: snap ? snap.total : null,
+        leader: snap ? snap.leader : null,
+        close: snap ? snap.close : false,
+        reasons: null,
+        createdAt: new Date().toISOString(),
+        archived: false,
+      };
+      let ok = false;
+      try {
+        ok = await archiveDigest(digest);
+      } catch (err) {
+        log(`backfill: archive failed for prop #${full.id}: ${err.message}`);
+      }
+      if (!ok) {
+        failed++;
+        failedIds.push(full.id);
+        log(`backfill: prop #${full.id} not archived, not written to digests.json`);
+        continue;
+      }
+      digest.archived = true;
+      digests.push(digest);
+      saveJson(cfg.digestsFile, digests);
+      archived++;
+      log(`backfill: prop #${full.id} archived on chain and saved`);
+    } catch (err) {
+      failed++;
+      failedIds.push(item.id);
+      log(`backfill: prop #${item.id} failed: ${err.message}`);
+    }
+  }
+  log(`backfill done: archived ${archived}, skipped ${skipped} already done, failed ${failed}${failedIds.length ? ` (props ${failedIds.join(", ")})` : ""}`);
+  return failed;
 }
 
 async function main() {
@@ -549,6 +699,14 @@ async function main() {
     `telegram: ${cfg.botToken ? "on" : "off"}, ` +
     `store: ${store.isPersistent() ? "Upstash Redis" : "local files"})`
   );
+  if (BACKFILL) {
+    const failed = await runBackfill();
+    if (failed > 0) {
+      log(`backfill finished with ${failed} failure(s); re-run to pick up the remainder`);
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (ONCE) {
     const n = await pollOnce(state);
     log(`one poll done, ${n} event(s)`);
@@ -572,4 +730,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { pollOnce, buildDigestText, extractiveSummary, summarize, cfg };
+module.exports = { pollOnce, runBackfill, buildDigestText, extractiveSummary, summarize, summarizeBackfill, cfg };
