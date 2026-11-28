@@ -1,4 +1,4 @@
-# .github/workflows/worker.yml - GovDAO Digest worker on a schedule.
+# .github/workflows/worker.yml - Pnyx worker on a schedule.
 #
 # Runs the worker every 10 minutes on GitHub Actions (free on a public
 # repo). Each run is one poll (--once): poll the GovDAO pages, send new
@@ -22,13 +22,13 @@
 #                            the subscriber + state store (required: without
 #                            them the run fails fast, because every run
 #                            would otherwise re-send all proposals)
-#   REALM_PATH               gno.land/r/<Adena address>/govdaodigest
+#   REALM_PATH               gno.land/r/<Adena address>/pnyx
 #                            (only after the realm is deployed; unset at
 #                            first, and archiving is skipped until then)
 #   GNO_MNEMONIC             dev key mnemonic (archiving only)
 #   GNO_PASSWORD             dev key password (archiving only)
 
-name: govdao-digest-worker
+name: pnyx-worker
 
 on:
   schedule:
@@ -39,7 +39,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: govdao-digest-worker
+  group: pnyx-worker
   cancel-in-progress: false
 
 jobs:
@@ -113,8 +113,8 @@ jobs:
 
       - name: Commit new digests for the site
         run: |
-          git config user.name "govdao-digest-worker"
-          git config user.email "govdao-digest-worker@users.noreply.github.com"
+          git config user.name "pnyx-worker"
+          git config user.email "pnyx-worker@users.noreply.github.com"
           # The worker only writes digests.json when an event happened,
           # so on a quiet run the file does not exist and a bare
           # `git add` fails the whole run (exit 128). Skip the step
