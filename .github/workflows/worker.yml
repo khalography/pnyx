@@ -22,9 +22,9 @@
 #                            the subscriber + state store (required: without
 #                            them the run fails fast, because every run
 #                            would otherwise re-send all proposals)
-#   REALM_PATH               gno.land/r/<Adena address>/pnyx
-#                            (only after the realm is deployed; unset at
-#                            first, and archiving is skipped until then)
+#   REALM_PATH               gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx
+#                            (the realm is live under the dev address;
+#                            until it is set, archiving is skipped)
 #   GNO_MNEMONIC             dev key mnemonic (archiving only)
 #   GNO_PASSWORD             dev key password (archiving only)
 
