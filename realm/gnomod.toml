@@ -1,8 +1,8 @@
 # Deployer Adena address (Ibraheem), set 2026-11-27. The Playground
 # deploy signs with this address, so the realm path below is
-# gno.land/r/<this address>/govdaodigest. The worker key address
+# gno.land/r/<this address>/pnyx. The worker key address
 # (g1ymjfurwadae8aa50gewt3330d3gdert5c4up38) stays as the default
-# archiver inside govdao-digest.gno; only the module path names the
+# archiver inside pnyx.gno; only the module path names the
 # deployer.
-module = "gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/govdaodigest"
+module = "gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/pnyx"
 gno = "0.9"
