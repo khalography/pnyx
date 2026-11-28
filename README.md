@@ -1,4 +1,4 @@
-# GovDAO Digest
+# Pnyx
 
 What changes if a GovDAO proposal passes (`gno.land/r/gov/dao` on the
 Onyx testnet), delivered on Telegram and archived on chain so anyone can
@@ -80,17 +80,31 @@ store   -- Upstash Redis (free tier) via web/api/store.js: the
   `web/public/logo.png` and used as the site logo and favicon.
 - `docs/` - Gno reference docs fetched from the gnolang repo.
 
-## The realm path has no dash
+## Realm paths
 
-The realm's on-chain path is `gno.land/r/<ADENA_ADDRESS>/govdaodigest`,
-not `govdao-digest`. Gno requires the package name to match the last
-path element exactly, and a dash is not a valid character in a package
-name, so a dashed path cannot deploy at all (the VM rejects it with
-"package name does not match path element"). The project name stays
-"GovDAO Digest"; only the on-chain path is dash-free. Realm sub-pages
-use the colon form, e.g.
-`https://latest.testnets.gno.land/r/<address>/govdaodigest:digests/0`
+The digest realm lives at `gno.land/r/<ADENA_ADDRESS>/pnyx` and the
+forum realm at `gno.land/r/<ADENA_ADDRESS>/pnyxforum`. Gno requires
+the package name to match the last path element exactly, so the paths
+carry the package names as-is. Realm sub-pages use the colon form, e.g.
+`https://latest.testnets.gno.land/r/<address>/pnyx:digests/0`
 (a slash form 404s because gnoweb reads it as a longer package path).
+
+## Forum: on-chain discussion (Pnyx Forum)
+
+One comment thread per GovDAO proposal, in `realm/forum/` at
+`gno.land/r/<ADENA_ADDRESS>/pnyxforum`. Posting costs exactly
+0.25 GNOT (about 1 cent at the late-November 2026 GNOT price), which
+stays locked in the realm forever and is tracked as burned; there is
+no withdraw function. Anyone can tip a comment's author in full, with
+no cut taken; tips must be at least 0.1 GNOT (about half a cent at the
+late-November 2026 GNOT price), and you cannot tip your own comment. A thread only opens
+on a proposal that exists in the DAO. The fee is an exact amount, so
+underpaying and overpaying both fail.
+
+The site shows each proposal's thread under its votes, the worker
+sends a short Telegram digest for each new comment, and the bot
+answers `/discuss <id>`. All three read the forum realm's Render
+pages and show a "not live yet" note until the realm is deployed.
 
 ## Realm: deploy from the Playground with Adena
 
@@ -105,13 +119,15 @@ deployer address (and the realm path) is the Adena address.
    paste the `g1...` address, pick Onyx, request 100 GNOT (free, one
    hCaptcha to solve). A deploy costs well under 1 GNOT.
 4. Open https://play.gno.land, paste the files from `realm/`:
-   `govdao-digest.gno` and `gnomod.toml`. Before deploying, edit
+   `pnyx.gno` and `gnomod.toml`. Before deploying, edit
    `gnomod.toml` and replace the address in the `module` line with the
    Adena address (the file currently names the worker key address as a
    placeholder, because `gno test` needs a valid bech32 address there).
-   The package name inside the `.gno` files stays `govdaodigest`.
+   The package name inside the `.gno` files stays `pnyx`. Deploy the
+   forum realm the same way from `realm/forum/` (`pnyxforum.gno` and
+   its `gnomod.toml`).
 5. Deploy with Adena signing. The realm lands at
-   `gno.land/r/<Adena address>/govdaodigest`.
+   `gno.land/r/<Adena address>/pnyx`.
 6. Set `REALM_PATH` to that path in the worker's environment (below).
    The realm's archiver defaults to the worker key address
    `g1ymjfurwadae8aa50gewt3330d3gdert5c4up38`, so the worker can archive
@@ -123,7 +139,7 @@ deployer address (and the realm path) is the Adena address.
 
 ```sh
 cd worker
-REALM_PATH=gno.land/r/<Adena address>/govdaodigest \
+REALM_PATH=gno.land/r/<Adena address>/pnyx \
 GROQ_API_KEY=<key> \
 TELEGRAM_BOT_TOKEN=<token> \
 TELEGRAM_CHAT_ID=<chat id, optional> \
@@ -169,8 +185,8 @@ votes digest only when the move matters (see above).
 ## Telegram bot
 
 1. Open Telegram, talk to `@BotFather`, send `/newbot`, pick a name
-   (suggested: `GovDAO Digest`) and a username (suggested:
-   `govdao_digest_bot`). BotFather returns a token. This must be a NEW
+   (suggested: `Pnyx`) and a username (suggested:
+   `pnyx_bot`). BotFather returns a token. This must be a NEW
    bot: the existing `@ping_g2_bot` belongs to another hackathon.
 2. Pick a webhook secret (a random string, e.g. `openssl rand -hex 16`)
    and keep it with the token. It is the `TELEGRAM_WEBHOOK_SECRET`
@@ -240,7 +256,7 @@ Actions; values are never written to any file):
 | `GROQ_API_KEY` | Optional; without it the extractive fallback runs. |
 | `UPSTASH_REDIS_REST_URL` | Required, see above. |
 | `UPSTASH_REDIS_REST_TOKEN` | Required, see above. |
-| `REALM_PATH` | `gno.land/r/<Adena address>/govdaodigest`, only after the realm is deployed. Unset at first; archiving is skipped until then. |
+| `REALM_PATH` | `gno.land/r/<Adena address>/pnyx`, only after the realm is deployed. Unset at first; archiving is skipped until then. |
 | `GNO_MNEMONIC` | Dev key mnemonic, archiving only. |
 | `GNO_PASSWORD` | Dev key password, archiving only. |
 
