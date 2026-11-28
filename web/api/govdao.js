@@ -45,7 +45,7 @@ async function fetchText(url, timeoutMs = 30000) {
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
-      headers: { "user-agent": "govdao-digest-worker/1.0", accept: "text/html" },
+      headers: { "user-agent": "pnyx-worker/1.0", accept: "text/html" },
     });
     if (!res.ok) {
       const err = new Error(`GET ${url} -> HTTP ${res.status}`);
