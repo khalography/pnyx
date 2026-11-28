@@ -14,6 +14,42 @@ function escapeHtml(s) {
     .replace(/'/g, "&#39;");
 }
 
+// Speech bubble icon (Feather message-circle), inline SVG so it
+// needs no font or image. The count next to it is filled in by
+// fillCommentCounts after the cards render.
+var COMMENT_ICON =
+  '<svg class="comment-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+
+function commentLink(id) {
+  return (
+    '<p class="comment-link"><a href="/proposal.html?id=' + id + '#discussion">' +
+    COMMENT_ICON +
+    ' <span class="comment-count" data-proposal-id="' + id + '">Discuss</span></a></p>'
+  );
+}
+
+// Fill every comment count on the page from /api/comments. Each
+// fetch runs in parallel after the cards render, and a failed one
+// just leaves the link reading "Discuss", so a slow forum never
+// blocks the proposal list.
+async function fillCommentCounts() {
+  var spans = Array.prototype.slice.call(document.querySelectorAll(".comment-count[data-proposal-id]"));
+  await Promise.all(
+    spans.map(async function (span) {
+      var id = span.getAttribute("data-proposal-id");
+      try {
+        var res = await fetch("/api/comments?id=" + id);
+        var data = await res.json();
+        if (!res.ok || !data.available) return;
+        var n = data.count || 0;
+        span.textContent = n === 1 ? "1 comment" : n + " comments";
+      } catch (err) {
+        // Leave "Discuss" in place.
+      }
+    })
+  );
+}
+
 function proposalCard(p) {
   return (
     '<div class="card">' +
@@ -23,6 +59,7 @@ function proposalCard(p) {
     '<p><a href="/proposal.html?id=' + p.id + '">What changes if it passes</a>' +
     " &middot; " +
     '<a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '">Read and vote on gno.land</a></p>' +
+    commentLink(p.id) +
     "</div>"
   );
 }
@@ -52,6 +89,7 @@ function digestCard(d) {
     " &middot; " + escapeHtml(d.createdAt) +
     " &middot; Archived on chain: " + (d.archived ? "yes" : "not yet") + "</p>" +
     "<p>SHA-256: <code>" + escapeHtml(d.hash) + "</code></p>" +
+    commentLink(d.proposalId) +
     "</div>"
   );
 }
@@ -67,6 +105,7 @@ async function loadLive() {
       return;
     }
     box.innerHTML = data.proposals.map(proposalCard).join("");
+    fillCommentCounts();
   } catch (err) {
     box.innerHTML =
       '<div class="card muted">Live proposals are unreachable right now (' +
@@ -89,6 +128,7 @@ async function loadDigests() {
       return;
     }
     box.innerHTML = data.slice(0, 10).map(digestCard).join("");
+    fillCommentCounts();
   } catch (err) {
     box.innerHTML =
       '<div class="card muted">Past digests are unreachable right now (' +
