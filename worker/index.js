@@ -1,9 +1,9 @@
-// worker/index.js - GovDAO Digest worker.
+// worker/index.js - Pnyx worker.
 //
 // Polls the GovDAO Render pages, spots new proposals, status changes and
 // vote movement that matters, writes a what-changes summary for each
 // event, sends the digest on Telegram, and archives it on chain in the
-// GovDAO Digest realm.
+// Pnyx realm.
 //
 // A votes digest goes out only when the move matters: the leader flipped,
 // the margin moved by 10 points or more, the first votes landed, or the
@@ -17,7 +17,7 @@
 //   node worker/index.js --once   run one poll and exit (cron / testing)
 //
 // Env vars (all optional except where noted):
-//   REALM_PATH          gno.land/r/<address>/govdaodigest. Empty means
+//   REALM_PATH          gno.land/r/<address>/pnyx. Empty means
 //                       the realm is not deployed yet: digests are still
 //                       sent, archiving is skipped with a warning.
 //   GOVDAO_URL          GovDAO base URL (default the Onyx gnoweb URL).
@@ -65,6 +65,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { execFile, spawn } = require("child_process");
 const govdao = require("./govdao");
+const forum = require("./forum");
 const store = require("../web/api/store");
 
 const ONCE = process.argv.includes("--once");
@@ -327,7 +328,7 @@ function buildDigestText(p, summary, ev) {
   const kind = ev.kind;
   const label =
     kind === "new" ? "new proposal" : kind === "status" ? "status change" : "new votes";
-  const header = `GovDAO Digest - Prop #${p.id} (${label}${ev.reasons ? `: ${ev.reasons.join("; ")}` : ""})`;
+  const header = `Pnyx - Prop #${p.id} (${label}${ev.reasons ? `: ${ev.reasons.join("; ")}` : ""})`;
   const lines = [header, ``, p.title, ``, `What changes if this passes:`, summary, ``];
   const snap = ev.snap;
   if (snap) {
@@ -425,6 +426,54 @@ async function pollOnce(state) {
     }
   }
 
+  // --- forum comments -------------------------------------------------
+  // New comments get a short Telegram digest. The forum realm is not
+  // deployed yet, so a 404 here just means it is not live: skip
+  // quietly instead of failing the poll. At most 3 comment digests per
+  // poll, so a spam burst does not ping every subscriber. state
+  // .lastCommentId starts at -1, so the first poll after deploy digests
+  // only the comments it has not seen (the latest 5 the home page
+  // lists); a burst of more than 5 between polls can leave the oldest
+  // one undigested, which is acceptable for a discussion feed.
+  try {
+    const home = await forum.fetchHome();
+    const lastSeen =
+      typeof state.lastCommentId === "number" ? state.lastCommentId : -1;
+    const fresh = home.latest
+      .filter((c) => c.id > lastSeen)
+      .sort((a, b) => a.id - b.id);
+    for (const c of fresh.slice(0, 3)) {
+      const text = [
+        `GovDAO Forum - new comment on Prop #${c.proposalId}`,
+        ``,
+        c.text,
+        ``,
+        `Discuss: ${forum.threadUrl(c.proposalId)}`,
+        `Posting costs 0.25 GNOT, which is burned. Tips go to the author.`,
+      ].join("\n");
+      const targets = await subscriberChatIds();
+      for (const chatId of targets) {
+        try {
+          await telegramSend(chatId, text);
+        } catch (err) {
+          log(`comment send to ${chatId} failed: ${err.message}`);
+        }
+      }
+      if (targets.length === 0) {
+        log(`no Telegram targets configured, comment digest logged only:\n${text}`);
+      }
+      log(`comment digest for prop #${c.proposalId} (comment #${c.id}) sent to ${targets.length} chat(s)`);
+    }
+    if (home.latest.length) {
+      state.lastCommentId = Math.max(
+        lastSeen,
+        ...home.latest.map((c) => c.id)
+      );
+    }
+  } catch (err) {
+    log(`forum poll skipped: ${err.message}`);
+  }
+
   // Archive anything that was sent but not archived (e.g. the realm was
   // deployed after the digest went out, or the relay was down).
   const digests = loadJson(cfg.digestsFile, []);
@@ -495,7 +544,7 @@ async function main() {
     );
   }
   log(
-    `GovDAO Digest worker starting (realm: ${cfg.realmPath || "not deployed yet"}, ` +
+    `Pnyx worker starting (realm: ${cfg.realmPath || "not deployed yet"}, ` +
     `poll every ${cfg.pollMinutes}m, groq: ${cfg.groqKey ? "on" : "extractive fallback"}, ` +
     `telegram: ${cfg.botToken ? "on" : "off"}, ` +
     `store: ${store.isPersistent() ? "Upstash Redis" : "local files"})`
