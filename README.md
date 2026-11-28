@@ -6,7 +6,10 @@ What changes if a GovDAO proposal passes (`gno.land/r/gov/dao` on the
 Onyx testnet), delivered on Telegram and archived on chain so anyone can
 check it. Built for the Gnome Tavern hackathon. The proposals are already
 written in simple English, so the digest does not reword them: it says
-what the proposal would change, and it follows the votes.
+what the proposal would change, and it follows the votes. The aim is to
+increase participation in GovDAO: plain-English digests lower
+the barrier to following proposals, and the on-chain forum makes
+discussion itself worth doing, with tips rewarding good analysis.
 
 GovDAO proposals have no deadline field: they stay open until accepted or
 denied. So the digest triggers on new proposals, status changes
@@ -99,9 +102,9 @@ One comment thread per GovDAO proposal, in `realm/forum/` at
 stays locked in the realm forever and is tracked as burned; there is
 no withdraw function. Anyone can tip a comment's author in full, with
 no cut taken; tips must be at least 0.1 GNOT (about half a cent at the
-late-November 2026 GNOT price), and you cannot tip your own comment. A thread only opens
-on a proposal that exists in the DAO. The fee is an exact amount, so
-underpaying and overpaying both fail.
+late-November 2026 GNOT price), there is no maximum tip, and you cannot tip your own comment. A thread only opens
+on a proposal that exists in the DAO. The post fee is an exact amount, so
+underpaying and overpaying it both fail.
 
 The site shows each proposal's thread under its votes, the worker
 sends a short Telegram digest for each new comment, and the bot
