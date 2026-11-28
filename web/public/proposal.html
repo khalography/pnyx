@@ -3,16 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proposal - GovDAO Digest</title>
+<title>Proposal - Pnyx</title>
 <meta name="description" content="What changes if this GovDAO proposal passes, with its live votes.">
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
   :root {
-    --green: #1d4d2b;
+    --pine: #14301f;
+    --pine-deep: #0d2417;
     --cream: #f7f3e8;
+    --parchment: #fffdf6;
     --ink: #22301f;
     --muted: #5c6b58;
     --line: #ddd6c2;
+    --gold: #b08a1d;
+    --gold-bright: #c9a227;
+    --yes: #1d4d2b;
+    --no: #8a2f23;
+    --abstain: #7a6f4d;
+    --serif: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
   }
   * { box-sizing: border-box; }
   body {
@@ -22,30 +30,80 @@
     color: var(--ink);
     line-height: 1.55;
   }
-  header { background: var(--green); color: var(--cream); padding: 1.5rem 1rem; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+  header {
+    background: linear-gradient(180deg, var(--pine), var(--pine-deep));
+    color: var(--cream);
+    padding: 1.5rem 1rem 0;
+    border-bottom: 3px solid var(--gold-bright);
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 1rem; }
   .brand { display: flex; align-items: center; gap: 1rem; }
-  .brand img { width: 56px; height: 56px; border-radius: 10px; background: var(--cream); }
-  .brand h1 { margin: 0; font-size: 1.3rem; }
+  .brand img {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
   .brand a { color: var(--cream); text-decoration: none; }
-  main { padding: 1.5rem 0 3rem; }
+  .hill { display: block; width: 100%; height: 20px; margin-top: 1.25rem; }
+  main { padding: 2rem 0 3rem; }
+  h2 {
+    font-family: var(--serif);
+    color: var(--pine);
+    margin: 0 0 0.4rem;
+  }
+  h3 {
+    font-family: var(--serif);
+    color: var(--pine);
+    margin: 0 0 0.4rem;
+  }
   .card {
-    background: #fff;
+    background: var(--parchment);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 1rem 1.25rem;
     margin-bottom: 0.75rem;
+    box-shadow: 0 1px 2px rgba(34, 48, 31, 0.05);
   }
+  .card.forum { border-left: 3px solid var(--gold); }
   .muted { color: var(--muted); }
-  a { color: var(--green); }
+  .votebar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #e8e2cf;
+    margin: 0.6rem 0 0.2rem;
+  }
+  .votebar span { display: block; height: 100%; }
+  .vb-yes { background: var(--yes); }
+  .vb-no { background: var(--no); }
+  .vb-abstain { background: var(--abstain); }
+  footer {
+    background: var(--pine-deep);
+    color: #cfd8c9;
+    padding: 1.5rem 0 2rem;
+    font-size: 0.9rem;
+  }
+  footer a { color: #e8d9a0; }
+  a { color: var(--pine); }
+  code { font-size: 0.92em; overflow-wrap: anywhere; word-break: break-all; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap brand">
-    <a href="/"><img src="/logo.png" alt="GovDAO Digest logo" width="56" height="56"></a>
-    <h1><a href="/">GovDAO Digest</a></h1>
+    <a href="/"><img src="/logo.svg" alt="Pnyx logo" width="56" height="56"></a>
+    <h1><a href="/">Pnyx</a></h1>
   </div>
+  <svg class="hill" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 V14 H300 V8 H500 V2 H700 V8 H900 V14 H1200 V24 Z" fill="#f7f3e8" opacity="0.08"/></svg>
 </header>
 <main class="wrap">
   <div id="proposal">
@@ -53,6 +111,11 @@
   </div>
   <p><a href="/">Back to all proposals</a></p>
 </main>
+<footer>
+  <div class="wrap">
+    <p>Pnyx is a Gnome Tavern hackathon entry. GovDAO lives at <a href="https://onyx.testnets.gno.land/r/gov/dao">gno.land/r/gov/dao</a> on the Onyx testnet.</p>
+  </div>
+</footer>
 <script>
 function escapeHtml(s) {
   return String(s ?? "")
@@ -61,6 +124,14 @@ function escapeHtml(s) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function voteBar(yes, no, abstain) {
+  if (typeof yes !== "number" || typeof no !== "number" || typeof abstain !== "number") return "";
+  const clamp = (n) => Math.max(0, Math.min(100, n));
+  return '<div class="votebar"><span class="vb-yes" style="width:' + clamp(yes) + '%"></span>' +
+    '<span class="vb-no" style="width:' + clamp(no) + '%"></span>' +
+    '<span class="vb-abstain" style="width:' + clamp(abstain) + '%"></span></div>';
 }
 
 async function load() {
@@ -82,6 +153,7 @@ async function load() {
       html += "<h3>What changes if this passes</h3><p>" + escapeHtml(data.whatChanges) + "</p>";
     }
     html += "<p>Votes: YES " + (p.yesPct ?? "?") + "%, NO " + (p.noPct ?? "?") + "%, ABSTAIN " + (p.abstainPct ?? "?") + "%</p>";
+    html += voteBar(p.yesPct, p.noPct, p.abstainPct);
     if (p.executorRealm) html += "<p>Executor: " + escapeHtml(p.executorRealm) + "</p>";
     if (p.deniedReason) html += "<p>Denial reason: " + escapeHtml(p.deniedReason) + "</p>";
     if (p.description) html += "<p>" + escapeHtml(p.description).replace(/\n\n/g, "</p><p>") + "</p>";
@@ -112,9 +184,43 @@ async function load() {
       html += "</div>";
     }
     box.innerHTML = html;
-    document.title = "Prop #" + p.id + " - GovDAO Digest";
+    document.title = "Prop #" + p.id + " - Pnyx";
+    loadDiscussion(p.id);
   } catch (err) {
     box.innerHTML = '<div class="card muted">This proposal is unreachable right now (' + escapeHtml(err.message) + "). Try again in a bit.</div>";
+  }
+}
+
+function shortAddr(a) {
+  return a.length > 12 ? a.slice(0, 6) + "..." + a.slice(-4) : a;
+}
+
+async function loadDiscussion(id) {
+  const box = document.getElementById("proposal");
+  const card = document.createElement("div");
+  card.className = "card forum";
+  card.innerHTML = "<h3>Discussion</h3><p class=\"muted\">Loading discussion...</p>";
+  box.appendChild(card);
+  try {
+    const res = await fetch("/api/comments?id=" + id);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    let html = "<h3>Discussion</h3>";
+    if (!data.available) {
+      html += "<p>Discussion opens here once the forum realm is live on Onyx. Posting will cost 0.25 GNOT, which is burned, and good analysis earns tips.</p>";
+    } else if (data.count === 0) {
+      html += "<p>No comments yet. Be the first: <a href=\"" + escapeHtml(data.forumUrl) + "\">post from the forum realm</a> (0.25 GNOT, burned).</p>";
+    } else {
+      html += "<p>" + data.count + " comment" + (data.count === 1 ? "" : "s") + ".</p>";
+      for (const c of data.comments) {
+        html += "<p>" + escapeHtml(c.text).replace(/\n\n/g, "</p><p>") + "</p>";
+        html += "<p class=\"muted\">#" + c.id + " by <span title=\"" + escapeHtml(c.author) + "\">" + escapeHtml(shortAddr(c.author)) + "</span> &middot; Tips: " + c.tipsGnot.toFixed(6) + " GNOT</p>";
+      }
+      html += "<p><a href=\"" + escapeHtml(data.forumUrl) + "\">Post a comment on gno.land</a> (0.25 GNOT, burned)</p>";
+    }
+    card.innerHTML = html;
+  } catch (err) {
+    card.innerHTML = "<h3>Discussion</h3><p class=\"muted\">Discussion is unreachable right now (" + escapeHtml(err.message) + "). Try again in a bit.</p>";
   }
 }
 
