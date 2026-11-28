@@ -1,8 +1,8 @@
 {
-  "name": "govdao-digest-web",
+  "name": "pnyx-web",
   "version": "1.0.0",
   "private": true,
-  "description": "GovDAO Digest site and Telegram webhook (Vercel serverless, Root Directory web/)",
+  "description": "Pnyx site and Telegram webhook (Vercel serverless, Root Directory web/)",
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
