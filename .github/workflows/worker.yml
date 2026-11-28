@@ -34,6 +34,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      backfill:
+        description: "Backfill past-tense digests for all accepted proposals (no Telegram sends)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -110,9 +115,15 @@ jobs:
           # Public testnet RPC directly. The local relay is a workaround
           # for the dev machine's egress proxy only and is never used here.
           RPC_URL: https://rpc.latest.testnets.gno.land:443
-        run: node worker/index.js --once
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.backfill }}" = "true" ]; then
+            node worker/index.js --backfill
+          else
+            node worker/index.js --once
+          fi
 
       - name: Commit new digests for the site
+        if: always()
         run: |
           git config user.name "pnyx-worker"
           git config user.email "pnyx-worker@users.noreply.github.com"
