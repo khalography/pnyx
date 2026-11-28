@@ -110,6 +110,23 @@
   .comment-status.ok { color: var(--yes); }
   .comment-status.err { color: var(--no); }
   .comment-status code { font-size: 0.85em; }
+  .comment { margin-bottom: 0.9rem; }
+  .comment:last-child { margin-bottom: 0; }
+  .tip-box { margin-top: 0.25rem; }
+  .tip-btn { font-size: 0.9rem; padding: 0.3rem 0.8rem; }
+  .tip-self { margin: 0.25rem 0 0; font-size: 0.9rem; }
+  .tip-picker { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.75rem; margin-top: 0.4rem; background: #fff; }
+  .tip-picker p { margin: 0 0 0.4rem; }
+  .tip-presets { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0; }
+  .tip-preset { font-family: var(--serif); font-size: 0.95rem; background: var(--cream); color: var(--pine); border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.7rem; cursor: pointer; }
+  .tip-preset.selected { background: var(--pine); color: var(--cream); border-color: var(--pine); }
+  .tip-custom { width: 11rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.6rem; font-family: inherit; font-size: 1rem; margin-bottom: 0.4rem; }
+  .tip-custom:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .tip-actions { margin-top: 0.4rem; }
+  .tip-cancel { background: transparent; color: var(--pine); border-color: var(--line); }
+  .tip-cancel:hover:not(:disabled) { background: var(--cream); }
+  .tip-status { margin: 0.5rem 0 0; }
+  .tip-wallet { margin: 0.5rem 0 0; font-size: 0.9rem; }
   .muted { color: var(--muted); }
   .votebar {
     display: flex;
@@ -260,12 +277,32 @@ async function loadDiscussion(id) {
   let forumUrl = "";
   let available = false;
 
+  // Mount a Tip button into every tip slot in the list. Slots are
+  // rebuilt on every reload, so this runs after each render. The
+  // data-mounted guard stops a slot being mounted twice if this is
+  // called again before the list changes.
+  function mountTipButtons(commentById) {
+    const slots = listEl.querySelectorAll(".tip-slot");
+    if (!slots.length) return;
+    onCommentsReady(function () {
+      if (!window.PnyxComments || !window.PnyxComments.mountTipButton) return;
+      Array.prototype.forEach.call(slots, function (slot) {
+        if (slot.getAttribute("data-mounted")) return;
+        const c = commentById[slot.getAttribute("data-comment-id")];
+        if (!c) return;
+        slot.setAttribute("data-mounted", "1");
+        window.PnyxComments.mountTipButton(slot, c, { reloadComments: renderList });
+      });
+    });
+  }
+
   async function renderList() {
     const res = await fetch("/api/comments?id=" + id);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
     forumUrl = data.forumUrl || "";
     available = !!data.available;
+    const commentById = {};
     let html = "";
     if (!data.available) {
       html += "<p>Discussion opens here once the forum realm is live on Onyx. Posting will cost 0.25 GNOT, which is burned, and good analysis earns tips.</p>";
@@ -274,14 +311,19 @@ async function loadDiscussion(id) {
     } else {
       html += "<p>" + data.count + " comment" + (data.count === 1 ? "" : "s") + ".</p>";
       for (const c of data.comments) {
+        commentById[c.id] = c;
+        html += "<div class=\"comment\">";
         html += "<p>" + escapeHtml(c.text).replace(/\n\n/g, "</p><p>") + "</p>";
         html += "<p class=\"muted\">#" + c.id + " by <span title=\"" + escapeHtml(c.author) + "\">" + escapeHtml(shortAddr(c.author)) + "</span> &middot; Tips: " + c.tipsGnot.toFixed(6) + " GNOT</p>";
+        html += "<div class=\"tip-slot\" data-comment-id=\"" + c.id + "\"></div>";
+        html += "</div>";
       }
     }
     if (data.available && forumUrl) {
       html += "<p class=\"muted\">Prefer gnoweb? <a href=\"" + escapeHtml(forumUrl) + "\">Post from the forum realm</a> (0.25 GNOT, burned).</p>";
     }
     listEl.innerHTML = html;
+    mountTipButtons(commentById);
     return data;
   }
 
