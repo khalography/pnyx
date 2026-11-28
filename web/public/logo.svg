@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="1600" height="1600">
+  <!-- Pnyx mark: the assembly hill. A temple portico (the Greek Pi of Pnyx)
+       stands over three stone steps, with the sun rising above it.
+       Deep pine field, cream stone, bronze-gold sun and ground step. -->
+  <rect x="0" y="0" width="1600" height="1600" rx="120" fill="#0e2a1a"/>
+  <rect x="48" y="48" width="1504" height="1504" rx="96" fill="none" stroke="#c9a227" stroke-width="6" opacity="0.5"/>
+
+  <!-- sun -->
+  <circle cx="800" cy="350" r="95" fill="#c9a227"/>
+
+  <!-- lintel -->
+  <rect x="540" y="550" width="520" height="88" fill="#f7f3e8"/>
+
+  <!-- columns with capitals and bases -->
+  <rect x="564" y="638" width="116" height="32" fill="#f7f3e8"/>
+  <rect x="580" y="638" width="84" height="442" fill="#f7f3e8"/>
+  <rect x="564" y="1048" width="116" height="32" fill="#f7f3e8"/>
+  <rect x="920" y="638" width="116" height="32" fill="#f7f3e8"/>
+  <rect x="936" y="638" width="84" height="442" fill="#f7f3e8"/>
+  <rect x="920" y="1048" width="116" height="32" fill="#f7f3e8"/>
+
+  <!-- three steps of the hill -->
+  <rect x="360" y="1128" width="880" height="58" fill="#f7f3e8"/>
+  <rect x="260" y="1208" width="1080" height="58" fill="#f7f3e8"/>
+  <rect x="160" y="1288" width="1280" height="58" fill="#c9a227"/>
+</svg>
