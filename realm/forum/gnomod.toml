@@ -1,0 +1,5 @@
+# Pnyx forum realm. Deployed from the Gno Playground with
+# the deployer's Adena address (Ibraheem), so the realm path is
+# gno.land/r/<this address>/pnyxforum.
+module = "gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/pnyxforum"
+gno = "0.9"
