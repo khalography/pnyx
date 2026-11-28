@@ -75,6 +75,7 @@ jobs:
         if: env.ARCHIVE_SECRETS_SET == 'true'
         run: |
           curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.0
+          export PATH="$HOME/.gno/bin:$PATH"
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
           gnokey version
 
