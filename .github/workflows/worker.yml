@@ -25,8 +25,8 @@
 #   REALM_PATH               gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx
 #                            (the realm is live under the dev address;
 #                            until it is set, archiving is skipped)
-#   GNO_MNEMONIC             dev key mnemonic (archiving only)
-#   GNO_PASSWORD             dev key password (archiving only)
+#   GNO_MNEMONIC             archiver key mnemonic (archiving only)
+#   GNO_PASSWORD             archiver key password (archiving only)
 
 name: pnyx-worker
 
@@ -78,7 +78,7 @@ jobs:
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
           gnokey version
 
-      - name: Import dev key (archiving only)
+      - name: Import archiver key (archiving only)
         id: gnokey-key
         if: env.ARCHIVE_SECRETS_SET == 'true'
         continue-on-error: true
@@ -87,10 +87,10 @@ jobs:
           GNO_PASSWORD: ${{ secrets.GNO_PASSWORD }}
         run: |
           printf '%s\n%s\n%s\n' "$GNO_MNEMONIC" "$GNO_PASSWORD" "$GNO_PASSWORD" | gnokey add dev --recover --insecure-password-stdin --force
-          if gnokey list | grep -q 'g1ymjfurwadae8aa50gewt3330d3gdert5c4up38'; then
+          if gnokey list | grep -q 'g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c'; then
             echo "key-ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "key import did not produce the expected dev address; archiving will be skipped"
+            echo "key import did not produce the expected archiver address; archiving will be skipped"
             exit 1
           fi
 
