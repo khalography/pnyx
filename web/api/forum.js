@@ -14,12 +14,13 @@
 //   "Comment #<id>" per comment, then the comment text paragraphs,
 //   then a "By <code>author</code> - Tips: X.XXXXXX GNOT" line.
 //
-// The realm is not deployed on Onyx yet (the Playground cannot target
-// it). Until it is, every fetch here 404s: callers must treat that as
-// "forum not live yet", not as an error.
+// The realm is live on Onyx under the dev address (deployed 2026-11-28;
+// the Playground cannot target Onyx, so it went out through gnokey).
+// If it ever 404s, callers must treat that as "forum not live yet",
+// not as an error.
 
 const DEFAULT_BASE =
-  "https://latest.testnets.gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/pnyxforum";
+  "https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum";
 
 function baseUrl() {
   return (process.env.FORUM_URL || DEFAULT_BASE).replace(/\/$/, "");
