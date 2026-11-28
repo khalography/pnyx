@@ -26,8 +26,8 @@ module.exports = async (req, res) => {
     const id = url.searchParams.get("id");
     if (id) {
       const pid = Number(id);
-      if (!Number.isInteger(pid) || pid <= 0) {
-        res.status(400).json({ error: "id must be a positive proposal number" });
+      if (!Number.isInteger(pid) || pid < 0) {
+        res.status(400).json({ error: "id must be a proposal number" });
         return;
       }
       const [detail, votes] = await Promise.all([
