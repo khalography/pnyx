@@ -14,12 +14,18 @@
 package pnyx
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 
-	"gno.land/p/nt/addrset/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
 )
+
+// NOTE (2026-11-28): the subscriber set used to be gno.land/p/nt/addrset/v0,
+// but that package is not deployed on Onyx, so the approval check rejected
+// the import ("does not compile") and the realm stayed inert. The set is a
+// plain map instead; only the stdlib and sanitize (which is on Onyx) are
+// imported now.
 
 // Limits keep one digest from eating unbounded storage.
 const (
@@ -47,7 +53,9 @@ type Digest struct {
 }
 
 var (
-	subscribers  addrset.Set
+	// subscribers is the subscription registry: a plain map because the
+	// addrset package is not deployed on Onyx (see the import note above).
+	subscribers  map[address]bool
 	archiver     address
 	digests      []Digest
 	nextDigestID int
@@ -55,6 +63,7 @@ var (
 
 func init() {
 	archiver = address(defaultArchiver)
+	subscribers = map[address]bool{}
 }
 
 // The caller of a crossing function is cur.Previous(). A direct user
@@ -73,7 +82,12 @@ func Subscribe(cur realm) bool {
 	if !callerIsUser(cur) {
 		panic("only a direct user call is allowed")
 	}
-	return subscribers.Add(cur.Previous().Address())
+	addr := cur.Previous().Address()
+	if subscribers[addr] {
+		return false
+	}
+	subscribers[addr] = true
+	return true
 }
 
 // Unsubscribe removes the caller's own address from the registry.
@@ -82,17 +96,22 @@ func Unsubscribe(cur realm) bool {
 	if !callerIsUser(cur) {
 		panic("only a direct user call is allowed")
 	}
-	return subscribers.Remove(cur.Previous().Address())
+	addr := cur.Previous().Address()
+	if !subscribers[addr] {
+		return false
+	}
+	delete(subscribers, addr)
+	return true
 }
 
 // IsSubscribed reports whether addr is in the subscription registry.
 func IsSubscribed(addr address) bool {
-	return subscribers.Has(addr)
+	return subscribers[addr]
 }
 
 // SubscriberCount returns the number of subscribed addresses.
 func SubscriberCount() int {
-	return subscribers.Size()
+	return len(subscribers)
 }
 
 // SubscriberList returns up to count subscribed addresses in sorted
@@ -108,12 +127,19 @@ func SubscriberList(offset, count int) []string {
 	if offset < 0 {
 		offset = 0
 	}
-	out := []string{}
-	subscribers.IterateByOffset(offset, count, func(addr address) bool {
-		out = append(out, string(addr))
-		return false
-	})
-	return out
+	addrs := make([]string, 0, len(subscribers))
+	for addr := range subscribers {
+		addrs = append(addrs, string(addr))
+	}
+	sort.Strings(addrs)
+	if offset >= len(addrs) {
+		return []string{}
+	}
+	end := offset + count
+	if end > len(addrs) {
+		end = len(addrs)
+	}
+	return addrs[offset:end]
 }
 
 // Archiver returns the address currently allowed to archive digests.
