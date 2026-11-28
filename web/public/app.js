@@ -1,4 +1,4 @@
-// web/public/app.js - GovDAO Digest explainer frontend.
+// web/public/app.js - Pnyx explainer frontend.
 //
 // Renders live proposals from /api/proposals (the serverless proxy) and
 // past digests from /digests.json (the file the worker updates). No
@@ -27,6 +27,14 @@ function proposalCard(p) {
   );
 }
 
+function voteBar(yes, no, abstain) {
+  if (typeof yes !== "number" || typeof no !== "number" || typeof abstain !== "number") return "";
+  const clamp = (n) => Math.max(0, Math.min(100, n));
+  return '<div class="votebar"><span class="vb-yes" style="width:' + clamp(yes) + '%"></span>' +
+    '<span class="vb-no" style="width:' + clamp(no) + '%"></span>' +
+    '<span class="vb-abstain" style="width:' + clamp(abstain) + '%"></span></div>';
+}
+
 function digestCard(d) {
   return (
     '<div class="card">' +
@@ -36,7 +44,8 @@ function digestCard(d) {
       ? "<p>Votes: YES " + d.yesPct + "%, NO " + d.noPct + "%, ABSTAIN " + d.abstainPct +
         "% (" + (d.voteTotal ?? "?") + " voter" + (d.voteTotal === 1 ? "" : "s") + ")" +
         (d.leader ? " - " + escapeHtml(d.leader) + " leads" : "") +
-        (d.close ? ", close." : ".") + "</p>"
+        (d.close ? ", close." : ".") + "</p>" +
+        voteBar(d.yesPct, d.noPct, d.abstainPct)
       : "") +
     '<p class="muted">Digest kind: ' + escapeHtml(d.kind) +
     " &middot; Status: " + escapeHtml(d.status) +
