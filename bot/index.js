@@ -1,4 +1,4 @@
-// bot/index.js - GovDAO Digest Telegram bot, long-polling version.
+// bot/index.js - Pnyx Telegram bot, long-polling version.
 //
 // The commands live in ../web/api/commands.js and are shared with the
 // Vercel webhook (web/api/telegram.js); this file only does the
@@ -23,7 +23,7 @@
 //                        Used only when the Upstash store is not configured.
 //   STATE_FILE          getUpdates offset (default ./state.json).
 //   GOVDAO_URL          GovDAO base URL (default the Onyx gnoweb URL).
-//   REALM_PATH          gno.land/r/<address>/govdaodigest, used only to
+//   REALM_PATH          gno.land/r/<address>/pnyx, used only to
 //                       link the on-chain subscribe page. Optional.
 //   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
 //                       the shared subscriber store (web/api/store.js).
