@@ -1,4 +1,4 @@
-// web/lib/redis.ts - shared Upstash Redis client for GovDAO Digest.
+// web/lib/redis.ts - shared Upstash Redis client for Pnyx.
 //
 // Built with @upstash/redis (HTTP/REST based, made for serverless). It
 // reads its credentials from the environment, no values in code:
