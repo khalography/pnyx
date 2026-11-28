@@ -122,34 +122,44 @@ function extractiveSummary(p) {
 // what the executor runs, and what happens next.
 // Shared Groq chat call. `prompt` is the full user message.
 async function groqChat(prompt) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: {
-        authorization: `Bearer ${cfg.groqKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: cfg.groqModel,
-        messages: [
-          { role: "system", content: "You write short plain-English summaries of blockchain governance proposals." },
-          { role: "user", content: prompt },
-        ],
-        temperature: 0.3,
-        max_tokens: 300,
-      }),
-    });
-    if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
-    const data = await res.json();
-    const text = (data.choices && data.choices[0] && data.choices[0].message.content || "").trim();
-    if (!text) throw new Error("Groq returned an empty summary");
-    return text;
-  } finally {
-    clearTimeout(timer);
+  // One retry on a 429 (rate limit): the backfill fires 44 calls in a row
+  // and Groq's free tier throttles it. Any other failure throws at once.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: {
+          authorization: `Bearer ${cfg.groqKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: cfg.groqModel,
+          messages: [
+            { role: "system", content: "You write short plain-English summaries of blockchain governance proposals." },
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.3,
+          max_tokens: 300,
+        }),
+      });
+      if (res.status === 429 && attempt === 0) {
+        log("Groq rate limited (429), retrying once after 5s");
+        await new Promise((r) => setTimeout(r, 5000));
+        continue;
+      }
+      if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
+      const data = await res.json();
+      const text = (data.choices && data.choices[0] && data.choices[0].message.content || "").trim();
+      if (!text) throw new Error("Groq returned an empty summary");
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw new Error("Groq HTTP 429");
 }
 
 async function groqSummary(p) {
@@ -307,8 +317,8 @@ function gnokeyCall(args) {
         "-pkgpath", cfg.realmPath,
         "-func", "ArchiveDigest",
         ...args.flatMap((a) => ["-args", a]),
-        "-gas-fee", "5000ugnot",
-        "-gas-wanted", "5000000",
+        "-gas-fee", "10000ugnot",
+        "-gas-wanted", "10000000",
         "-chainid", "onyx-1",
         "-remote", cfg.rpcUrl,
         "--insecure-password-stdin",
