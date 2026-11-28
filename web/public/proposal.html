@@ -73,6 +73,43 @@
     box-shadow: 0 1px 2px rgba(34, 48, 31, 0.05);
   }
   .card.forum { border-left: 3px solid var(--gold); }
+  .comment-form { border-top: 2px solid var(--gold); margin-top: 1rem; padding-top: 0.75rem; }
+  .comment-form h4 { font-family: var(--serif); color: var(--pine); margin: 0 0 0.4rem; font-size: 1.1rem; }
+  .comment-form textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    background: #fff;
+    color: var(--ink);
+    resize: vertical;
+  }
+  .comment-form textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .comment-form textarea:disabled { background: #f3efe2; color: var(--muted); }
+  .comment-meta { text-align: right; margin: 0.25rem 0 0.5rem; font-size: 0.9rem; }
+  .comment-counter.over { color: var(--no); font-weight: 600; }
+  .comment-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .btn {
+    font-family: var(--serif);
+    font-size: 1rem;
+    background: var(--pine);
+    color: var(--cream);
+    border: 1px solid var(--pine);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--pine-deep); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .comment-fee { margin: 0.5rem 0 0; font-size: 0.9rem; }
+  .comment-status { margin: 0.6rem 0 0; }
+  .comment-status.ok { color: var(--yes); }
+  .comment-status.err { color: var(--no); }
+  .comment-status code { font-size: 0.85em; }
   .muted { color: var(--muted); }
   .votebar {
     display: flex;
@@ -116,6 +153,7 @@
     <p>Pnyx is a Gnome Tavern hackathon entry. GovDAO lives at <a href="https://onyx.testnets.gno.land/r/gov/dao">gno.land/r/gov/dao</a> on the Onyx testnet.</p>
   </div>
 </footer>
+<script src="/adena-comments.js" defer></script>
 <script>
 function escapeHtml(s) {
   return String(s ?? "")
@@ -195,33 +233,73 @@ function shortAddr(a) {
   return a.length > 12 ? a.slice(0, 6) + "..." + a.slice(-4) : a;
 }
 
+// Runs fn once the comment script (adena-comments.js, deferred) has
+// loaded. Deferred scripts run before DOMContentLoaded, so waiting
+// for that event when the document is still loading is enough.
+function onCommentsReady(fn) {
+  if (window.PnyxComments) { fn(); return; }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function h() {
+      document.removeEventListener("DOMContentLoaded", h);
+      fn();
+    });
+  } else {
+    fn();
+  }
+}
+
 async function loadDiscussion(id) {
   const box = document.getElementById("proposal");
   const card = document.createElement("div");
   card.className = "card forum";
-  card.innerHTML = "<h3>Discussion</h3><p class=\"muted\">Loading discussion...</p>";
+  card.id = "discussion";
+  card.innerHTML = "<h3>Discussion</h3><div class=\"discussion-list\"><p class=\"muted\">Loading discussion...</p></div><div class=\"discussion-form\"></div>";
   box.appendChild(card);
-  try {
+  const listEl = card.querySelector(".discussion-list");
+  const formEl = card.querySelector(".discussion-form");
+  let forumUrl = "";
+  let available = false;
+
+  async function renderList() {
     const res = await fetch("/api/comments?id=" + id);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-    let html = "<h3>Discussion</h3>";
+    forumUrl = data.forumUrl || "";
+    available = !!data.available;
+    let html = "";
     if (!data.available) {
       html += "<p>Discussion opens here once the forum realm is live on Onyx. Posting will cost 0.25 GNOT, which is burned, and good analysis earns tips.</p>";
     } else if (data.count === 0) {
-      html += "<p>No comments yet. Be the first: <a href=\"" + escapeHtml(data.forumUrl) + "\">post from the forum realm</a> (0.25 GNOT, burned).</p>";
+      html += "<p>No comments yet. Be the first to post below.</p>";
     } else {
       html += "<p>" + data.count + " comment" + (data.count === 1 ? "" : "s") + ".</p>";
       for (const c of data.comments) {
         html += "<p>" + escapeHtml(c.text).replace(/\n\n/g, "</p><p>") + "</p>";
         html += "<p class=\"muted\">#" + c.id + " by <span title=\"" + escapeHtml(c.author) + "\">" + escapeHtml(shortAddr(c.author)) + "</span> &middot; Tips: " + c.tipsGnot.toFixed(6) + " GNOT</p>";
       }
-      html += "<p><a href=\"" + escapeHtml(data.forumUrl) + "\">Post a comment on gno.land</a> (0.25 GNOT, burned)</p>";
     }
-    card.innerHTML = html;
-  } catch (err) {
-    card.innerHTML = "<h3>Discussion</h3><p class=\"muted\">Discussion is unreachable right now (" + escapeHtml(err.message) + "). Try again in a bit.</p>";
+    if (data.available && forumUrl) {
+      html += "<p class=\"muted\">Prefer gnoweb? <a href=\"" + escapeHtml(forumUrl) + "\">Post from the forum realm</a> (0.25 GNOT, burned).</p>";
+    }
+    listEl.innerHTML = html;
+    return data;
   }
+
+  try {
+    await renderList();
+  } catch (err) {
+    listEl.innerHTML = "<p class=\"muted\">Discussion is unreachable right now (" + escapeHtml(err.message) + "). Try again in a bit.</p>";
+    return;
+  }
+  if (!available) return;
+  onCommentsReady(function () {
+    if (window.PnyxComments && window.PnyxComments.mountCommentForm) {
+      window.PnyxComments.mountCommentForm(formEl, id, { reloadComments: renderList });
+    } else if (forumUrl) {
+      formEl.innerHTML = "<p class=\"muted\">In-site posting did not load. You can still <a href=\"" + escapeHtml(forumUrl) + "\">post from the forum realm</a>.</p>";
+    }
+  });
+  if (location.hash === "#discussion") card.scrollIntoView();
 }
 
 load();
