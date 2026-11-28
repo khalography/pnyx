@@ -127,7 +127,7 @@ async function loadDigests() {
       box.innerHTML = '<div class="card muted">No digests archived yet.</div>';
       return;
     }
-    box.innerHTML = data.slice(0, 10).map(digestCard).join("");
+    box.innerHTML = [...data].sort((a, b) => b.proposalId - a.proposalId).map(digestCard).join("");
     fillCommentCounts();
   } catch (err) {
     box.innerHTML =
