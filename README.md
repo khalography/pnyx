@@ -144,7 +144,7 @@ deployer address (and the realm path) is the Adena address.
 
 ```sh
 cd worker
-REALM_PATH=gno.land/r/<Adena address>/pnyx \
+REALM_PATH=gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx \
 GROQ_API_KEY=<key> \
 TELEGRAM_BOT_TOKEN=<token> \
 TELEGRAM_CHAT_ID=<chat id, optional> \
@@ -261,7 +261,7 @@ Actions; values are never written to any file):
 | `GROQ_API_KEY` | Optional; without it the extractive fallback runs. |
 | `UPSTASH_REDIS_REST_URL` | Required, see above. |
 | `UPSTASH_REDIS_REST_TOKEN` | Required, see above. |
-| `REALM_PATH` | `gno.land/r/<Adena address>/pnyx`, only after the realm is deployed. Unset at first; archiving is skipped until then. |
+| `REALM_PATH` | `gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx`. The realm is live; until it is set, archiving is skipped. |
 | `GNO_MNEMONIC` | Dev key mnemonic, archiving only. |
 | `GNO_PASSWORD` | Dev key password, archiving only. |
 
