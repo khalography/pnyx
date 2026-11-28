@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"gno.land/p/nt/addrset/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/urequire/v0"
 )
@@ -17,7 +16,7 @@ var (
 )
 
 func resetState() {
-	subscribers = addrset.Set{}
+	subscribers = map[address]bool{}
 	digests = nil
 	nextDigestID = 0
 	archiver = address(defaultArchiver)
