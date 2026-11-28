@@ -3,16 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GovDAO Digest</title>
+<title>Pnyx</title>
 <meta name="description" content="Plain-English digests of GovDAO proposals on Gno.land, archived on chain so anyone can check them.">
 <link rel="icon" type="image/png" href="/logo.png">
 <style>
   :root {
-    --green: #1d4d2b;
+    --pine: #14301f;
+    --pine-deep: #0d2417;
     --cream: #f7f3e8;
+    --parchment: #fffdf6;
     --ink: #22301f;
     --muted: #5c6b58;
     --line: #ddd6c2;
+    --gold: #b08a1d;
+    --gold-bright: #c9a227;
+    --yes: #1d4d2b;
+    --no: #8a2f23;
+    --abstain: #7a6f4d;
+    --serif: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,46 +31,102 @@
     line-height: 1.55;
   }
   header {
-    background: var(--green);
+    background: linear-gradient(180deg, var(--pine), var(--pine-deep));
     color: var(--cream);
-    padding: 2rem 1rem 1.5rem;
+    padding: 2.25rem 1rem 0;
+    border-bottom: 3px solid var(--gold-bright);
   }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
-  .brand { display: flex; align-items: center; gap: 1rem; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 1rem; }
+  .brand { display: flex; align-items: center; gap: 1.1rem; }
   .brand img {
-    width: 72px;
-    height: 72px;
-    border-radius: 12px;
-    background: var(--cream);
+    width: 76px;
+    height: 76px;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
-  .brand h1 { margin: 0; font-size: 1.6rem; }
-  .brand p { margin: 0.25rem 0 0; opacity: 0.85; }
-  main { padding: 1.5rem 0 3rem; }
-  section { margin-bottom: 2rem; }
-  h2 { color: var(--green); margin: 0 0 0.5rem; }
+  .brand h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .brand p { margin: 0.3rem 0 0; opacity: 0.85; }
+  .hill { display: block; width: 100%; height: 24px; margin-top: 1.6rem; }
+  main { padding: 2rem 0 3rem; }
+  .lede {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    line-height: 1.4;
+    color: var(--pine);
+    margin: 0 0 2.25rem;
+  }
+  section { margin-bottom: 2.25rem; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    color: var(--pine);
+    margin: 0 0 0.6rem;
+  }
+  h2::after {
+    content: "";
+    display: block;
+    width: 3rem;
+    height: 2px;
+    background: var(--gold);
+    margin-top: 0.4rem;
+  }
+  h3 { font-family: var(--serif); color: var(--pine); margin: 0 0 0.4rem; }
   .card {
-    background: #fff;
+    background: var(--parchment);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 1rem 1.25rem;
     margin-bottom: 0.75rem;
+    box-shadow: 0 1px 2px rgba(34, 48, 31, 0.05);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(34, 48, 31, 0.10);
   }
   .muted { color: var(--muted); }
-  footer { border-top: 1px solid var(--line); padding: 1rem 0 2rem; color: var(--muted); font-size: 0.9rem; }
-  a { color: var(--green); }
+  .votebar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #e8e2cf;
+    margin: 0.6rem 0 0.2rem;
+  }
+  .votebar span { display: block; height: 100%; }
+  .vb-yes { background: var(--yes); }
+  .vb-no { background: var(--no); }
+  .vb-abstain { background: var(--abstain); }
+  footer {
+    background: var(--pine-deep);
+    color: #cfd8c9;
+    padding: 1.5rem 0 2rem;
+    font-size: 0.9rem;
+  }
+  footer a { color: #e8d9a0; }
+  a { color: var(--pine); }
+  code { font-size: 0.92em; overflow-wrap: anywhere; word-break: break-all; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap brand">
-    <img src="/logo.png" alt="GovDAO Digest logo: a gnome reading a scroll with a ballot checkmark" width="72" height="72">
+    <img src="/logo.svg" alt="Pnyx logo: a temple portico over the stone steps of the Athenian assembly hill" width="76" height="76">
     <div>
-      <h1>GovDAO Digest</h1>
+      <h1>Pnyx</h1>
       <p>Plain-English digests of GovDAO proposals, archived on chain.</p>
     </div>
   </div>
+  <svg class="hill" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 V14 H300 V8 H500 V2 H700 V8 H900 V14 H1200 V24 Z" fill="#f7f3e8" opacity="0.08"/></svg>
 </header>
 <main class="wrap">
+  <p class="lede">The assembly ground for GovDAO proposals. Every proposal in plain English, archived on chain, with open discussion on each one.</p>
   <section>
     <h2>Live proposals</h2>
     <p class="muted">Open proposals in GovDAO right now, with plain-English summaries.</p>
@@ -79,12 +143,12 @@
   </section>
   <section>
     <h2>Get the digest on Telegram</h2>
-    <p>Subscribe to the GovDAO Digest bot to get each new digest as it is published. The bot also answers <code>/proposals</code> for the live list and <code>/proposal &lt;id&gt;</code> for one proposal with a vote link.</p>
+    <p>Subscribe to the Pnyx bot to get each new digest as it is published. The bot also answers <code>/proposals</code> for the live list and <code>/proposal &lt;id&gt;</code> for one proposal with a vote link.</p>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>GovDAO Digest is a Gnome Tavern hackathon entry. GovDAO lives at <a href="https://onyx.testnets.gno.land/r/gov/dao">gno.land/r/gov/dao</a> on the Onyx testnet. The digest realm is <code>gno.land/r/&lt;Adena address&gt;/govdaodigest</code>.</p>
+    <p>Pnyx is a Gnome Tavern hackathon entry. GovDAO lives at <a href="https://onyx.testnets.gno.land/r/gov/dao">gno.land/r/gov/dao</a> on the Onyx testnet. The digest realm is <code>gno.land/r/&lt;Adena address&gt;/pnyx</code>.</p>
   </div>
 </footer>
 <script src="/app.js" defer></script>
