@@ -23,15 +23,17 @@
 // to it.
 
 const govdao = require("./govdao");
+const forum = require("./forum");
 
 function helpText() {
   return [
-    "GovDAO Digest - what changes if a GovDAO proposal passes, on Gno.land.",
+    "Pnyx - what changes if a GovDAO proposal passes, on Gno.land.",
     "",
     "/subscribe - get each new digest in this chat",
     "/unsubscribe - stop the digests",
     "/proposals - live GovDAO proposals with their status",
     "/proposal <id> - what changes if it passes, plus live votes by tier, with a vote link",
+    "/discuss <id> - the on-chain discussion for one proposal, with a link to post",
     "",
     "GovDAO proposals have no deadline: they stay open until accepted or denied.",
     "The digest covers new proposals, status changes, and vote movement that matters: a leader flip, a margin move of 10 points or more, first votes, or a proposal becoming close.",
@@ -99,6 +101,24 @@ function formatProposalDetail(p, votes, realmPath, whatChanges) {
   return lines.join("\n");
 }
 
+function formatThread(thread, id) {
+  const lines = [`Discussion - Prop #${id}`, ``];
+  if (thread.comments.length === 0) {
+    lines.push("No comments yet. Be the first to post.");
+  } else {
+    for (const c of thread.comments.slice(0, 5)) {
+      lines.push(`#${c.id} by ${c.author}: ${c.text}`);
+      lines.push(`Tips: ${c.tipsGnot.toFixed(6)} GNOT`);
+      lines.push(``);
+    }
+    if (thread.comments.length > 5) {
+      lines.push(`...and ${thread.comments.length - 5} more.`);
+    }
+  }
+  lines.push(`Post a comment (0.25 GNOT, burned): ${forum.threadUrl(id)}`);
+  return lines.join("\n");
+}
+
 function createHandler({ send, store, realmPath }) {
   const realm = (realmPath || "").trim();
 
@@ -130,7 +150,7 @@ function createHandler({ send, store, realmPath }) {
         await send(
           chatId,
           added
-            ? "Subscribed. You will get each new GovDAO digest here as it is published."
+            ? "Subscribed. You will get each new Pnyx digest here as it is published."
             : "You are already subscribed."
         );
       } else if (cmd === "/unsubscribe") {
@@ -144,7 +164,7 @@ function createHandler({ send, store, realmPath }) {
         await send(chatId, formatProposalsList(items));
       } else if (cmd === "/proposal") {
         const id = Number(arg);
-        if (!arg || !Number.isInteger(id) || id <= 0) {
+        if (!arg || !Number.isInteger(id) || id < 0) {
           await send(chatId, "Give a proposal number, like /proposal 43.");
           return;
         }
@@ -155,6 +175,25 @@ function createHandler({ send, store, realmPath }) {
         const stored = await storedWhatChanges(id);
         const whatChanges = stored || govdao.extractiveWhatChanges(detail);
         await send(chatId, formatProposalDetail(detail, votes, realm, whatChanges));
+      } else if (cmd === "/discuss") {
+        const id = Number(arg);
+        if (!arg || !Number.isInteger(id) || id < 0) {
+          await send(chatId, "Give a proposal number, like /discuss 43.");
+          return;
+        }
+        try {
+          const thread = await forum.fetchThread(id);
+          await send(chatId, formatThread(thread, id));
+        } catch (err) {
+          if (err && err.status === 404) {
+            await send(
+              chatId,
+              "Discussion opens once the forum realm is live on Onyx. Posting will cost 0.25 GNOT, which is burned."
+            );
+            return;
+          }
+          throw err;
+        }
       } else {
         await send(chatId, `Unknown command ${cmd}.\n\n${helpText()}`);
       }
