@@ -1,5 +1,7 @@
 # Pnyx
 
+Live: https://pnyx.adekunle.space
+
 What changes if a GovDAO proposal passes (`gno.land/r/gov/dao` on the
 Onyx testnet), delivered on Telegram and archived on chain so anyone can
 check it. Built for the Gnome Tavern hackathon. The proposals are already
@@ -195,12 +197,12 @@ votes digest only when the move matters (see above).
    real Telegram update from a forged one.
 
 The hosted path is the webhook: Telegram POSTs updates to
-`https://<site>/api/telegram` (Vercel serverless, `web/api/telegram.js`),
+`https://pnyx.adekunle.space/api/telegram` (Vercel serverless, `web/api/telegram.js`),
 which runs the same commands as the long-poll bot. Set it once the site
 is deployed:
 
 ```sh
-curl "https://api.telegram.org/bot<token>/setWebhook?url=https://<site>/api/telegram&secret_token=<secret>"
+curl "https://api.telegram.org/bot<token>/setWebhook?url=https://pnyx.adekunle.space/api/telegram&secret_token=<secret>"
 ```
 
 Check it took with `getWebhookInfo`, and go back to long-polling any
