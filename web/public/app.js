@@ -58,7 +58,7 @@ function proposalCard(p) {
     " &middot; Tiers: " + escapeHtml(p.tiers) + "</p>" +
     '<p><a href="/proposal.html?id=' + p.id + '">What changes if it passes</a>' +
     " &middot; " +
-    '<a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '">Read and vote on gno.land</a></p>' +
+    '<a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '" target="_blank" rel="noopener">Read and vote on gno.land</a></p>' +
     commentLink(p.id) +
     "</div>"
   );
