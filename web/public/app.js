@@ -114,6 +114,11 @@ async function loadLive() {
   }
 }
 
+// How many past digests the homepage shows before the rest go
+// behind the "View all" button. The full list is 44 and growing,
+// so showing them all makes the page very long.
+var DIGESTS_INITIAL = 6;
+
 async function loadDigests() {
   const box = document.getElementById("past-digests");
   try {
@@ -127,7 +132,33 @@ async function loadDigests() {
       box.innerHTML = '<div class="card muted">No digests archived yet.</div>';
       return;
     }
-    box.innerHTML = [...data].sort((a, b) => b.proposalId - a.proposalId).map(digestCard).join("");
+    const sorted = [...data].sort((a, b) => b.proposalId - a.proposalId);
+    const total = sorted.length;
+    const shown = sorted.slice(0, DIGESTS_INITIAL);
+    const rest = sorted.slice(DIGESTS_INITIAL);
+    var html = shown.map(digestCard).join("");
+    if (rest.length > 0) {
+      html += '<div id="more-digests" hidden>' + rest.map(digestCard).join("") + "</div>";
+      html += '<p class="muted digest-count">Showing ' + shown.length + " of " + total + " digests.</p>";
+      html += '<button type="button" class="more-btn" id="digests-more-btn" aria-expanded="false">View all ' + total + " digests</button>";
+    }
+    box.innerHTML = html;
+    var btn = document.getElementById("digests-more-btn");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var more = document.getElementById("more-digests");
+        var count = box.querySelector(".digest-count");
+        var expanded = more.hidden === false;
+        more.hidden = expanded;
+        btn.setAttribute("aria-expanded", String(!expanded));
+        btn.textContent = expanded ? "View all " + total + " digests" : "Show fewer digests";
+        if (count) {
+          count.textContent = expanded
+            ? "Showing " + shown.length + " of " + total + " digests."
+            : "Showing all " + total + " digests.";
+        }
+      });
+    }
     fillCommentCounts();
   } catch (err) {
     box.innerHTML =
