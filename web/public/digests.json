@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 46,
+    "title": "Remove validator NodeSafe",
+    "summary": "The proposal to remove the validator **NodeSafe** was accepted with 100 % YES votes (0 % NO, 0 % ABSTAIN). The executor `gno.land/r/sys/validators/v0` will delete NodeSafe from the validator set, stripping it of any voting power it held. After execution, NodeSafe will no longer participate in block signing or governance decisions.",
+    "text": "Pnyx - Prop #46 (new proposal)\n\nRemove validator NodeSafe\n\nWhat changes if this passes:\nThe proposal to remove the validator **NodeSafe** was accepted with 100 % YES votes (0 % NO, 0 % ABSTAIN). The executor `gno.land/r/sys/validators/v0` will delete NodeSafe from the validator set, stripping it of any voting power it held. After execution, NodeSafe will no longer participate in block signing or governance decisions.\n\nVotes: YES 100%, NO 0%, ABSTAIN 0% (1 voter)\nT1: YES 1, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\n\nAuthor: @aeddi\nStatus: ACCEPTED\nRead and vote: https://latest.testnets.gno.land/r/gov/dao:46",
+    "hash": "7a7cd68f64bb8d1473b1655e32e29b56b989f9f5460625d525a808028b6623b1",
+    "kind": "new",
+    "status": "ACCEPTED",
+    "yesPct": 100,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 1,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-02T09:06:19.458Z",
+    "archived": true
+  },
+  {
     "proposalId": 44,
     "title": "Add 3 validator(s) to the valset",
     "summary": "Batch-add 3 operator(s) to the active valset with voting power 4. If it passes, the executor gno.land/r/sys/validators/v0 runs it.",
