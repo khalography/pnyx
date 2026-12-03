@@ -8,9 +8,8 @@
 // Each digest stores its text and its SHA-256 hex hash, so anyone can
 // recompute the hash off chain and check the stored text was not altered.
 //
-// The realm is deployed from the Gno Playground with the deployer's Adena
-// wallet, so its package path is gno.land/r/<ADENA_ADDRESS>/pnyx.
-// Fill in the Adena address in gnomod.toml before deploying.
+// The realm is deployed with the dev key; its package path is
+// gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx (see gnomod.toml).
 package pnyx
 
 import (
