@@ -88,9 +88,9 @@ store   -- Upstash Redis (free tier) via web/api/store.js: the
 ## Realm paths
 
 The digest realm lives at
-`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx` and the
+[gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx](https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx) and the
 forum realm at
-`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum`. Gno
+[gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum](https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum). Gno
 requires the package name to match the last path element exactly, so
 the paths carry the package names as-is. Realm sub-pages use the colon
 form, e.g.
@@ -100,7 +100,7 @@ form, e.g.
 ## Forum: on-chain discussion (Pnyx Forum)
 
 One comment thread per GovDAO proposal, in `realm/forum/` at
-`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum`. Posting costs exactly
+[gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum](https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum). Posting costs exactly
 0.25 GNOT (about 1 cent at the late-November 2026 GNOT price), which
 stays locked in the realm forever and is tracked as burned; there is
 no withdraw function. Anyone can tip a comment's author in full, with
@@ -139,7 +139,7 @@ realm path) is the Adena address for that copy.
    its `gnomod.toml`).
 5. Deploy with Adena signing. The realm lands at
    `gno.land/r/<your deployer address>/pnyx`. The live deployment is
-   at `gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx`.
+   at [gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx](https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx).
 6. Set `REALM_PATH` to that path in the worker's environment (below).
    The realm's archiver defaults to the worker key address
    `g1ymjfurwadae8aa50gewt3330d3gdert5c4up38`, so the worker can archive
