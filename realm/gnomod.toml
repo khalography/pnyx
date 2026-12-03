@@ -1,8 +1,9 @@
-# Deployer Adena address (Ibraheem), set 2026-11-27. The Playground
-# deploy signs with this address, so the realm path below is
-# gno.land/r/<this address>/pnyx. The worker key address
-# (g1ymjfurwadae8aa50gewt3330d3gdert5c4up38) stays as the default
-# archiver inside pnyx.gno; only the module path names the
-# deployer.
-module = "gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/pnyx"
+# Live deployment: gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx,
+# deployed with the dev key. The module path must match the deployed
+# realm path exactly. An earlier version of this file named the Adena
+# address; nothing was ever deployed there, so that path 404s. The
+# archiver role has been handed to the Adena address
+# g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c (SetArchiver); the worker
+# key address stays as the default archiver inside pnyx.gno.
+module = "gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx"
 gno = "0.9"
