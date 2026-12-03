@@ -19,7 +19,7 @@ var (
 	carol = testutils.TestAddress("carol")
 )
 
-const forumModule = "gno.land/r/g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c/pnyxforum"
+const forumModule = "gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum"
 
 var daoReady bool
 var testProposalID int64 = -1
