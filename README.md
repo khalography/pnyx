@@ -87,17 +87,20 @@ store   -- Upstash Redis (free tier) via web/api/store.js: the
 
 ## Realm paths
 
-The digest realm lives at `gno.land/r/<ADENA_ADDRESS>/pnyx` and the
-forum realm at `gno.land/r/<ADENA_ADDRESS>/pnyxforum`. Gno requires
-the package name to match the last path element exactly, so the paths
-carry the package names as-is. Realm sub-pages use the colon form, e.g.
-`https://latest.testnets.gno.land/r/<address>/pnyx:digests/0`
+The digest realm lives at
+`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx` and the
+forum realm at
+`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum`. Gno
+requires the package name to match the last path element exactly, so
+the paths carry the package names as-is. Realm sub-pages use the colon
+form, e.g.
+`https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx:digests/0`
 (a slash form 404s because gnoweb reads it as a longer package path).
 
 ## Forum: on-chain discussion (Pnyx Forum)
 
 One comment thread per GovDAO proposal, in `realm/forum/` at
-`gno.land/r/<ADENA_ADDRESS>/pnyxforum`. Posting costs exactly
+`gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum`. Posting costs exactly
 0.25 GNOT (about 1 cent at the late-November 2026 GNOT price), which
 stays locked in the realm forever and is tracked as burned; there is
 no withdraw function. Anyone can tip a comment's author in full, with
@@ -113,9 +116,12 @@ pages and show a "not live yet" note until the realm is deployed.
 
 ## Realm: deploy from the Playground with Adena
 
-Nothing here deploys from the command line. The realm goes up from the
-Gno Playground with the deployer's Adena wallet signing, so the
-deployer address (and the realm path) is the Adena address.
+The live realms were deployed with the dev key from the command line,
+so they live under the dev address
+`g1ymjfurwadae8aa50gewt3330d3gdert5c4up38` (see Realm paths above).
+The steps below deploy your own copy from the Gno Playground with the
+deployer's Adena wallet signing, so the deployer address (and the
+realm path) is the Adena address for that copy.
 
 1. Install Adena from https://www.adena.app/ and create a wallet.
    Write the seed phrase down somewhere safe and never share it.
@@ -125,20 +131,22 @@ deployer address (and the realm path) is the Adena address.
    hCaptcha to solve). A deploy costs well under 1 GNOT.
 4. Open https://play.gno.land, paste the files from `realm/`:
    `pnyx.gno` and `gnomod.toml`. Before deploying, edit
-   `gnomod.toml` and replace the address in the `module` line with the
-   Adena address (the file currently names the worker key address as a
-   placeholder, because `gno test` needs a valid bech32 address there).
+   `gnomod.toml` and replace the address in the `module` line with your
+   deployer address (the file currently names the live deployment's
+   dev address, because `gno test` needs a valid bech32 address there).
    The package name inside the `.gno` files stays `pnyx`. Deploy the
    forum realm the same way from `realm/forum/` (`pnyxforum.gno` and
    its `gnomod.toml`).
 5. Deploy with Adena signing. The realm lands at
-   `gno.land/r/<Adena address>/pnyx`.
+   `gno.land/r/<your deployer address>/pnyx`. The live deployment is
+   at `gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyx`.
 6. Set `REALM_PATH` to that path in the worker's environment (below).
    The realm's archiver defaults to the worker key address
    `g1ymjfurwadae8aa50gewt3330d3gdert5c4up38`, so the worker can archive
    digests. The archiver role can move later with `SetArchiver`, called
-   by the current archiver; it can be handed to the Adena address
-   without redeploying.
+   by the current archiver; it can be handed to another address
+   without redeploying. On the live deployment it has been handed to
+   the Adena address `g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c`.
 
 ## Worker
 
@@ -193,6 +201,7 @@ votes digest only when the move matters (see above).
    (suggested: `Pnyx`) and a username (suggested:
    `pnyx_bot`). BotFather returns a token. This must be a NEW
    bot: the existing `@ping_g2_bot` belongs to another hackathon.
+   The live bot is `@GovDAO_bot` (display name Pnyx).
 2. Pick a webhook secret (a random string, e.g. `openssl rand -hex 16`)
    and keep it with the token. It is the `TELEGRAM_WEBHOOK_SECRET`
    below; Telegram sends it back in the
@@ -249,7 +258,7 @@ commands/month per the pricing page, 10,000 requests/day per the FAQ,
 and copy its REST URL and REST token. Set them as GitHub Actions
 secrets AND as Vercel env vars (below). Without them the Actions run
 fails fast on purpose: a worker with no persistent state would
-re-send all 44 proposals every 10 minutes.
+re-send every proposal every 10 minutes.
 
 **3. GitHub Actions secrets** (repo Settings > Secrets and variables >
 Actions; values are never written to any file):
@@ -371,7 +380,7 @@ description, with no LLM call at all.
   detail #43 (title, author, description, executor, status, 100/0/0
   percents), votes #43 (1 voter, @aeddi, YES T1). Detail pages live
   at `/r/gov/dao:<id>` (colon, not slash); list pagination is
-  `?page=N`. There are 44 proposals (#0-#43).
+  `?page=N`. Proposals are numbered from #0 and the list grows over time.
 - Worker `--once` against live GovDAO: 44 events, 44 digests written
   with SHA-256 hashes, extractive summaries, no Telegram targets, no
   archive (no `REALM_PATH` set). `node --check` clean on every JS file.
@@ -420,36 +429,36 @@ description, with no LLM call at all.
 - No vercel.json is needed: Vercel serves the static files and the
   `api/` functions with no config.
 
-## Not yet tested
+## Tested live since 2026-11-28
 
-- The Playground deploy with Adena (not attempted; it is the user's
-  browser step).
-- The worker's on-chain archive against the real testnet (needs the
-  deployed realm and `REALM_PATH` set; the archive call itself is the
-  same `gnokey maketx call` that landed on the local chain).
-- Groq summaries (no key was available during the build; the code path
-  is the same OpenAI-compatible call the portfolio bot uses live). The
-  what-changes prompt is new and untested live; the extractive fallback
-  is what the dry runs exercised.
-- The bot against a real Telegram token (no bot exists yet), the real
-  webhook against Telegram, and the Vercel deployment of `web/`.
-- The GitHub Actions run (no repo exists yet) and the Upstash store
-  live (no account exists yet); the Upstash REST call shape is the
-  documented POST-with-JSON-array form, and the file fallback is what
-  the local tests exercised.
+- The Playground deploy with Adena was never used; the live realms
+  were deployed with the dev key instead (see Realm deploy above).
+- The worker's on-chain archive against the real testnet: live, 47
+  digests archived (DigestCount 47 as of 2026-12-03).
+- Groq summaries: live. 40 of the 47 digests use Groq summaries; 7
+  fell back to the extractive summary after Groq rate limits
+  (#24, #29, #30, #31, #33, #38, #42).
+- The bot against a real Telegram token, the real webhook against
+  Telegram, and the Vercel deployment of `web/`: all live
+  (@GovDAO_bot, webhook at `https://pnyx.adekunle.space/api/telegram`,
+  site at `https://pnyx.adekunle.space`).
+- The GitHub Actions run and the Upstash store live: the worker runs
+  every 10 minutes, state in Upstash (`govdaodigest`, eu-west-1).
 
-## Still needed from the user
+## Setup, completed 2026-11-28
 
-1. The Adena address, for the realm path in `gnomod.toml` and for
-   `REALM_PATH`. Deploy the realm from the Playground (steps above)
-   and share the address.
+All five items below are done; kept as the setup record.
+
+1. The Adena address: the realms live under the dev address
+   `g1ymjfurwadae8aa50gewt3330d3gdert5c4up38` instead (deployed with
+   the dev key), and the archiver role has been handed to the Adena
+   address `g1xtwrgm3tf2kersc4dyfg79qdnma9h2j6gqmx9c`.
 2. The new Telegram bot token (BotFather steps above) plus a webhook
-   secret of his choosing. Never put either in chat or a file; pass
-   them as env vars / secrets.
-3. A Groq key, or nothing: without one the worker uses the extractive
-   fallback and still works.
-4. An Upstash account (free tier) with one Redis database, and its REST
-   URL + token set as GitHub Actions secrets and Vercel env vars.
-5. The public repo: approve the push (full contents shown first, as
-   usual), then set the Actions secrets and the Vercel env vars from
-   the lists above, and set the webhook once the site is deployed.
+   secret: done, bot `@GovDAO_bot` live, webhook set. Never put either
+   in chat or a file; pass them as env vars / secrets.
+3. A Groq key: done, `GROQ_API_KEY` set as a GitHub Actions secret.
+4. An Upstash account (free tier) with one Redis database: done
+   (`govdaodigest`, eu-west-1), REST URL + token set as GitHub
+   Actions secrets and Vercel env vars.
+5. The public repo: done (`khalography/pnyx`), Actions secrets and
+   Vercel env vars set, webhook set once the site was deployed.
