@@ -18,10 +18,8 @@
 // plus the incoming payment), so a call only succeeds when the coins
 // actually arrived.
 //
-// The realm is deployed from the Gno Playground with the deployer's
-// Adena wallet, so its package path is
-// gno.land/r/<ADENA_ADDRESS>/pnyxforum. Fill in the Adena address in
-// gnomod.toml before deploying.
+// The realm is deployed with the dev key; its package path is
+// gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum (see gnomod.toml).
 package pnyxforum
 
 import (
