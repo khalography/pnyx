@@ -76,12 +76,27 @@ jobs:
       # is deployed (REALM_PATH unset) or the key secrets are absent,
       # the install and import steps are skipped and the worker logs a
       # clear "skipping on-chain archive" line instead.
-      - name: Install gnokey v1.8.0 (archiving only)
+      # The binary is cached (actions/cache) so a flaky download does
+      # not fail the run; the cache key is the version, so bump it when
+      # the version changes.
+      - name: Cache gnokey (archiving only)
+        id: cache-gnokey
+        if: env.ARCHIVE_SECRETS_SET == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.gno/bin
+          key: gnokey-v1.8.1
+
+      - name: Install gnokey v1.8.1 (archiving only)
+        if: env.ARCHIVE_SECRETS_SET == 'true' && steps.cache-gnokey.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.1
+
+      - name: Add gnokey to PATH (archiving only)
         if: env.ARCHIVE_SECRETS_SET == 'true'
         run: |
-          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.0
-          export PATH="$HOME/.gno/bin:$PATH"
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.gno/bin:$PATH"
           gnokey version
 
       - name: Import archiver key (archiving only)
