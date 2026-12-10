@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 47,
+    "title": "Remove 9 validator(s) from the valset",
+    "summary": "If the proposal passes, the nine operators that are currently in the active validator set will be removed. The executor contract gno.land/r/sys/validators/v0 will perform a batch‑remove of those",
+    "text": "Pnyx - Prop #47 (new proposal)\n\nRemove 9 validator(s) from the valset\n\nWhat changes if this passes:\nIf the proposal passes, the nine operators that are currently in the active validator set will be removed. The executor contract gno.land/r/sys/validators/v0 will perform a batch‑remove of those\n\nVotes: YES 100%, NO 0%, ABSTAIN 0% (1 voter)\nT1: YES 1, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\n\nAuthor: @aeddi\nStatus: ACCEPTED\nRead and vote: https://latest.testnets.gno.land/r/gov/dao:47",
+    "hash": "02442ec33b474bd8a8eef11e80a1eb139f4c9fccf02d873493a6f9d0edf835b3",
+    "kind": "new",
+    "status": "ACCEPTED",
+    "yesPct": 100,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 1,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-10T10:26:17.706Z",
+    "archived": false
+  },
+  {
     "proposalId": 46,
     "title": "Remove validator NodeSafe",
     "summary": "The proposal to remove the validator **NodeSafe** was accepted with 100 % YES votes (0 % NO, 0 % ABSTAIN). The executor `gno.land/r/sys/validators/v0` will delete NodeSafe from the validator set, stripping it of any voting power it held. After execution, NodeSafe will no longer participate in block signing or governance decisions.",
