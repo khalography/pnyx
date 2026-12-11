@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 49,
+    "title": "Raise the mainnet validators' power to 30",
+    "summary": "If the proposal passes, the ten external mainnet validators will each be given a consensus power of 30 on the Onyx network. The system contract gno.land/r/sys/validators",
+    "text": "Pnyx - Prop #49 (new proposal)\n\nRaise the mainnet validators' power to 30\n\nWhat changes if this passes:\nIf the proposal passes, the ten external mainnet validators will each be given a consensus power of 30 on the Onyx network. The system contract gno.land/r/sys/validators\n\nVotes: YES 100%, NO 0%, ABSTAIN 0% (1 voter)\nT1: YES 1, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\n\nAuthor: @aeddi\nStatus: ACCEPTED\nRead and vote: https://latest.testnets.gno.land/r/gov/dao:49",
+    "hash": "e4885740162ff59bd1d87a5d88b4b269b4be10cbb84ac68773e7e9b05fe8ef71",
+    "kind": "new",
+    "status": "ACCEPTED",
+    "yesPct": 100,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 1,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-11T13:17:25.895Z",
+    "archived": false
+  },
+  {
     "proposalId": 48,
     "title": "Remove validator Vicky_Pulsican",
     "summary": "If this proposal passes, validator Vicky_Pulsican will be taken out of the validator set. The executor gno.land/r/sys/validators/v0 will carry out the removal. The proposal was accepted with 100 % YES votes and 0 % NO or abstain votes.",
