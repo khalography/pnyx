@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 52,
+    "title": "Set node halt height",
+    "summary": "If the proposal passes, the system parameter `halt_height` will be set to block 1861500, causing the chain to stop at that height until every node runs a binary version ≥ v1.9.0‑rc.2. The executor `gno.land/r/sys/params` will apply this change, and the vote was unanimous—100 % YES, 0 %",
+    "text": "Pnyx - Prop #52 (new proposal)\n\nSet node halt height\n\nWhat changes if this passes:\nIf the proposal passes, the system parameter `halt_height` will be set to block 1861500, causing the chain to stop at that height until every node runs a binary version ≥ v1.9.0‑rc.2. The executor `gno.land/r/sys/params` will apply this change, and the vote was unanimous—100 % YES, 0 %\n\nVotes: YES 100%, NO 0%, ABSTAIN 0% (1 voter)\nT1: YES 1, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\n\nAuthor: @aeddi\nStatus: ACCEPTED\nRead and vote: https://latest.testnets.gno.land/r/gov/dao:52",
+    "hash": "e91a3d7d4e34bdf01f7b4d9d2696a847e8978ea822ef269024618ea7bc2fe3e9",
+    "kind": "new",
+    "status": "ACCEPTED",
+    "yesPct": 100,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 1,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-14T18:36:28.666Z",
+    "archived": false
+  },
+  {
     "proposalId": 50,
     "title": "Remove 1 validator(s) from the valset",
     "summary": "Batch-remove 1 operator(s) from the active valset. If it passes, the executor gno.land/r/sys/validators/v0 runs it.",
