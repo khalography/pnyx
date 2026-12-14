@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 53,
+    "title": "Set new sys/params key",
+    "summary": "If the proposal passes, the system parameters will gain a new key called `auth:p:tx_sig_limit`. The executor `gno.land/r/sys/params` will write this key into the `sys/params` store. The proposal was authored by @aeddi and received unanimous support—YES votes 100%, NO 0%, ABSTAIN 0%.",
+    "text": "Pnyx - Prop #53 (new proposal)\n\nSet new sys/params key\n\nWhat changes if this passes:\nIf the proposal passes, the system parameters will gain a new key called `auth:p:tx_sig_limit`. The executor `gno.land/r/sys/params` will write this key into the `sys/params` store. The proposal was authored by @aeddi and received unanimous support—YES votes 100%, NO 0%, ABSTAIN 0%.\n\nVotes: YES 100%, NO 0%, ABSTAIN 0% (1 voter)\nT1: YES 1, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\n\nAuthor: @aeddi\nStatus: ACCEPTED\nRead and vote: https://latest.testnets.gno.land/r/gov/dao:53",
+    "hash": "4f647fe9b299a9a706af1cf639def49cb0d95b95e03169530b0d25b0840ea5ba",
+    "kind": "new",
+    "status": "ACCEPTED",
+    "yesPct": 100,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 1,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-14T21:16:23.838Z",
+    "archived": false
+  },
+  {
     "proposalId": 52,
     "title": "Set node halt height",
     "summary": "If the proposal passes, the system parameter `halt_height` will be set to block 1861500, causing the chain to stop at that height until every node runs a binary version ≥ v1.9.0‑rc.2. The executor `gno.land/r/sys/params` will apply this change, and the vote was unanimous—100 % YES, 0 %",
