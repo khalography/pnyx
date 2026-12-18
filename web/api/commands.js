@@ -96,7 +96,7 @@ function formatProposalDetail(p, votes, realmPath, whatChanges) {
   lines.push(`Read and vote: ${govdao.detailUrl(p.id)}`);
   lines.push(`(The vote buttons live on that page. Connect Adena to sign your vote.)`);
   if (realmPath) {
-    lines.push(`Digest realm: https://latest.testnets.gno.land/r/${realmPath.replace(/^gno\.land\/r\//, "")}`);
+    lines.push(`Digest realm: https://gno.land/r/${realmPath.replace(/^gno\.land\/r\//, "")}`);
   }
   return lines.join("\n");
 }
