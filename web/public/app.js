@@ -58,7 +58,7 @@ function proposalCard(p) {
     " &middot; Tiers: " + escapeHtml(p.tiers) + "</p>" +
     '<p><a href="/proposal.html?id=' + p.id + '">What changes if it passes</a>' +
     " &middot; " +
-    '<a href="https://latest.testnets.gno.land/r/gov/dao:' + p.id + '" target="_blank" rel="noopener">Read and vote on gno.land</a></p>' +
+    '<a href="https://gno.land/r/gov/dao:' + p.id + '" target="_blank" rel="noopener">Read and vote on gno.land</a></p>' +
     commentLink(p.id) +
     "</div>"
   );
@@ -94,17 +94,66 @@ function digestCard(d) {
   );
 }
 
+// How many live proposals the homepage shows before the rest go
+// behind the "View all" button, mirroring the past digests list.
+// GovDAO's list is paginated at 5 per page, so page 1 alone only
+// ever shows the newest 5.
+var LIVE_INITIAL = 6;
+
 async function loadLive() {
   const box = document.getElementById("live-proposals");
   try {
-    const res = await fetch("/api/proposals");
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-    if (!data.proposals || data.proposals.length === 0) {
+    // Walk every list page until one comes back short or empty.
+    // A short page is the last one; the 20-page cap is a safety
+    // net so a broken pager can never loop forever. Duplicates
+    // are dropped by id in case a page repeats an item.
+    const all = [];
+    const seen = new Set();
+    for (let page = 1; page <= 20; page++) {
+      const res = await fetch("/api/proposals?page=" + page);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      const proposals = data.proposals || [];
+      if (proposals.length === 0) break;
+      for (const p of proposals) {
+        if (!seen.has(p.id)) {
+          seen.add(p.id);
+          all.push(p);
+        }
+      }
+      if (proposals.length < 5) break;
+    }
+    if (all.length === 0) {
       box.innerHTML = '<div class="card muted">No proposals right now.</div>';
       return;
     }
-    box.innerHTML = data.proposals.map(proposalCard).join("");
+    const sorted = all.sort((a, b) => b.id - a.id);
+    const total = sorted.length;
+    const shown = sorted.slice(0, LIVE_INITIAL);
+    const rest = sorted.slice(LIVE_INITIAL);
+    var html = shown.map(proposalCard).join("");
+    if (rest.length > 0) {
+      html += '<div id="more-live-proposals" hidden>' + rest.map(proposalCard).join("") + "</div>";
+      html += '<p class="muted live-count">Showing ' + shown.length + " of " + total + " proposals.</p>";
+      html += '<button type="button" class="more-btn" id="live-more-btn" aria-expanded="false">View all ' + total + " proposals</button>";
+    }
+    box.innerHTML = html;
+    var btn = document.getElementById("live-more-btn");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var more = document.getElementById("more-live-proposals");
+        var count = box.querySelector(".live-count");
+        var expanded = more.hidden === false;
+        more.hidden = expanded;
+        btn.setAttribute("aria-expanded", String(!expanded));
+        btn.textContent = expanded ? "View all " + total + " proposals" : "Show fewer proposals";
+        if (count) {
+          count.textContent = expanded
+            ? "Showing " + shown.length + " of " + total + " proposals."
+            : "Showing all " + total + " proposals.";
+        }
+      });
+    }
     fillCommentCounts();
   } catch (err) {
     box.innerHTML =
@@ -115,7 +164,7 @@ async function loadLive() {
 }
 
 // How many past digests the homepage shows before the rest go
-// behind the "View all" button. The full list is 44 and growing,
+// behind the "View all" button. The full list keeps growing,
 // so showing them all makes the page very long.
 var DIGESTS_INITIAL = 6;
 
