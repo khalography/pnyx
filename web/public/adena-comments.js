@@ -56,9 +56,9 @@
 
   var FORUM_PKG_PATH =
     "gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum";
-  var CHAIN_ID = "onyx-1";
-  var CHAIN_NAME = "Onyx";
-  var ONYX_RPC_URL = "https://rpc.onyx.testnets.gno.land:443";
+  var CHAIN_ID = "gnoland-1";
+  var CHAIN_NAME = "Gno.land";
+  var ONYX_RPC_URL = "https://rpc.gno.land:443";
   var POST_FEE_UGNOT = 250000;
   var POST_FEE_GNOT = "0.25";
   var MAX_COMMENT_LEN = 500; // characters, and also bytes (see validateComment)
@@ -295,7 +295,7 @@
           aden,
           "AddNetwork",
           [{ chainId: CHAIN_ID, chainName: CHAIN_NAME, rpcUrl: ONYX_RPC_URL }],
-          "Add Onyx network"
+          "Add Gno.land network"
         );
         await callAdena(aden, "SwitchNetwork", [CHAIN_ID], "Switch network");
       } else {
@@ -495,7 +495,7 @@
     var switchBtn = document.createElement("button");
     switchBtn.type = "button";
     switchBtn.className = "btn";
-    switchBtn.textContent = "Switch to Onyx";
+    switchBtn.textContent = "Switch to Gno.land mainnet";
     var postBtn = document.createElement("button");
     postBtn.type = "button";
     postBtn.className = "btn";
@@ -568,10 +568,10 @@
         return;
       }
       if (state.chainId !== CHAIN_ID) {
-        walletLine.textContent = "Connected as " + shortAddr(state.address) + ", but Adena is on " + (state.chainId || "an unknown network") + ". Pnyx comments need the Onyx testnet.";
+        walletLine.textContent = "Connected as " + shortAddr(state.address) + ", but Adena is on " + (state.chainId || "an unknown network") + ". Pnyx comments need Gno.land mainnet.";
         return;
       }
-      walletLine.textContent = "Connected as " + shortAddr(state.address) + " on Onyx.";
+      walletLine.textContent = "Connected as " + shortAddr(state.address) + " on Gno.land mainnet.";
     }
 
     function render() {
@@ -592,7 +592,7 @@
         state.chainId = account.chainId || (await currentChainId(aden));
         if (store) store.setConnected(state.address, state.chainId);
         if (state.chainId !== CHAIN_ID) {
-          setStatus("Connected. Now switch Adena to the Onyx testnet to post.", "");
+          setStatus("Connected. Now switch Adena to Gno.land mainnet to post.", "");
         } else {
           setStatus("");
         }
@@ -777,7 +777,7 @@
     var switchBtn = document.createElement("button");
     switchBtn.type = "button";
     switchBtn.className = "btn";
-    switchBtn.textContent = "Switch to Onyx";
+    switchBtn.textContent = "Switch to Gno.land mainnet";
     var sendBtn = document.createElement("button");
     sendBtn.type = "button";
     sendBtn.className = "btn";
@@ -843,9 +843,9 @@
       } else if (!connected) {
         walletLine.textContent = "Connect your Adena wallet to tip.";
       } else if (!onOnyx) {
-        walletLine.textContent = "Connected as " + shortAddr(store.address) + ", but Adena is on " + (store.chainId || "an unknown network") + ". Tips need the Onyx testnet.";
+        walletLine.textContent = "Connected as " + shortAddr(store.address) + ", but Adena is on " + (store.chainId || "an unknown network") + ". Tips need Gno.land mainnet.";
       } else {
-        walletLine.textContent = "Connected as " + shortAddr(store.address) + " on Onyx.";
+        walletLine.textContent = "Connected as " + shortAddr(store.address) + " on Gno.land mainnet.";
       }
       connectBtn.style.display = aden && !connected ? "" : "none";
       switchBtn.style.display = connected && !onOnyx ? "" : "none";
@@ -894,7 +894,7 @@
         var chainId = account.chainId || (await currentChainId(aden));
         if (store) store.setConnected(account.address, chainId);
         if (chainId !== CHAIN_ID) {
-          setStatus("Connected. Now switch Adena to the Onyx testnet to tip.", "");
+          setStatus("Connected. Now switch Adena to Gno.land mainnet to tip.", "");
         } else {
           setStatus("");
         }
