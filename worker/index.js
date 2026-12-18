@@ -319,7 +319,7 @@ function gnokeyCall(args) {
         ...args.flatMap((a) => ["-args", a]),
         "-gas-fee", "10000ugnot",
         "-gas-wanted", "10000000",
-        "-chainid", "onyx-1",
+        "-chainid", "gnoland-1",
         "-remote", cfg.rpcUrl,
         "--insecure-password-stdin",
         cfg.gnokeyKey,
