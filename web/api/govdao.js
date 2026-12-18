@@ -20,7 +20,7 @@
 //
 // GovDAO proposals have NO deadline field, so nothing here parses one.
 
-const DEFAULT_BASE = "https://latest.testnets.gno.land/r/gov/dao";
+const DEFAULT_BASE = "https://gno.land/r/gov/dao";
 
 function baseUrl() {
   return (process.env.GOVDAO_URL || DEFAULT_BASE).replace(/\/$/, "");
