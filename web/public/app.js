@@ -53,7 +53,7 @@ async function fillCommentCounts() {
 function proposalCard(p) {
   return (
     '<div class="card">' +
-    "<h3>Prop #" + p.id + " - " + escapeHtml(p.title) + "</h3>" +
+    '<h3><a class="card-title-link" href="/proposal.html?id=' + p.id + '">Prop #' + p.id + " - " + escapeHtml(p.title) + "</a></h3>" +
     "<p>" + escapeHtml(p.author) + " &middot; " + escapeHtml(p.status) +
     " &middot; Tiers: " + escapeHtml(p.tiers) + "</p>" +
     '<p><a href="/proposal.html?id=' + p.id + '">What changes if it passes</a>' +
@@ -75,7 +75,7 @@ function voteBar(yes, no, abstain) {
 function digestCard(d) {
   return (
     '<div class="card">' +
-    "<h3>Prop #" + d.proposalId + " - " + escapeHtml(d.title) + "</h3>" +
+    '<h3><a class="card-title-link" href="/proposal.html?id=' + d.proposalId + '">Prop #' + d.proposalId + " - " + escapeHtml(d.title) + "</a></h3>" +
     "<p>" + escapeHtml(d.summary) + "</p>" +
     (d.yesPct !== null && d.yesPct !== undefined
       ? "<p>Votes: YES " + d.yesPct + "%, NO " + d.noPct + "%, ABSTAIN " + d.abstainPct +
