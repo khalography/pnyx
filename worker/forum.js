@@ -20,7 +20,7 @@
 // not as an error.
 
 const DEFAULT_BASE =
-  "https://latest.testnets.gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum";
+  "https://gno.land/r/g1ymjfurwadae8aa50gewt3330d3gdert5c4up38/pnyxforum";
 
 function baseUrl() {
   return (process.env.FORUM_URL || DEFAULT_BASE).replace(/\/$/, "");
