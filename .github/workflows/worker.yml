@@ -129,7 +129,7 @@ jobs:
           GNOKEY_PASSWORD: ${{ steps.gnokey-key.outputs.key-ok == 'true' && secrets.GNO_PASSWORD || '' }}
           # Public testnet RPC directly. The local relay is a workaround
           # for the dev machine's egress proxy only and is never used here.
-          RPC_URL: https://rpc.latest.testnets.gno.land:443
+          RPC_URL: https://rpc.gno.land:443
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.backfill }}" = "true" ]; then
             node worker/index.js --backfill
