@@ -26,7 +26,7 @@
     "text": "Pnyx - Prop #21 (new proposal)\n\nSet the run_submitters allowlist\n\nWhat changes if this passes:\nReplaces the run_submitters allowlist, which gates who may send MsgRun transactions. Only listed addresses may send MsgRun, and creating a GovDAO proposal needs MsgRun, so this list also decides who can take part in governance. Still open for votes.\n\nStatus: ACTIVE. Author: @moul.\nVotes so far: 2 YES, 0 NO, 0 ABSTAIN (all T1).\n\nSource: https://gno.land/r/gov/dao:21\nArchived on Gno.land mainnet by Pnyx.",
     "hash": "e0bf4b4590949531de266aed8122783e03eb29e047b9fa1c94c698fa88cc6ff4",
     "kind": "status",
-    "status": "ACCEPTED",
+    "status": "ACTIVE",
     "archived": true
   },
   {
