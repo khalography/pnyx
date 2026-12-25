@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 21,
+    "title": "Set the run_submitters allowlist",
+    "summary": "If this proposal passes, the system contract gno.land/r/sys/params will replace the current run_submitters allowlist, so only the new addresses on that list will be able to send MsgRun (and therefore create GovDAO",
+    "text": "Pnyx - Prop #21 (status change)\n\nSet the run_submitters allowlist\n\nWhat changes if this passes:\nIf this proposal passes, the system contract gno.land/r/sys/params will replace the current run_submitters allowlist, so only the new addresses on that list will be able to send MsgRun (and therefore create GovDAO\n\nVotes: YES ?%, NO 0%, ABSTAIN 0% (4 voters)\nT1: YES 4, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\nStatus changed: ACTIVE -> ACCEPTED.\n\nAuthor: @moul\nStatus: ACCEPTED\nRead and vote: https://gno.land/r/gov/dao:21",
+    "hash": "f62ba86d5e8abf924c00e14291e53104e00f76add1a9fa8ebd9b48c64bd209aa",
+    "kind": "status",
+    "status": "ACCEPTED",
+    "yesPct": null,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 4,
+    "leader": null,
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-25T03:25:25.817Z",
+    "archived": true
+  },
+  {
     "proposalId": 23,
     "title": "Set new sys/params key",
     "summary": "Adds a new key to sys/params, auth:p:tx_sig_limit, with its executor created in gno.land/r/sys/params. This gives governance a named parameter for the transaction signature limit instead of leaving it fixed in code.",
