@@ -1,5 +1,23 @@
 [
   {
+    "proposalId": 26,
+    "title": "Set node halt height",
+    "summary": "If the proposal by @aeddi passes, the chain will stop processing blocks at height 2546700 and can only be restarted by nodes running binary version v1.10.0 or later. The system‑parameters executor gno.land/r/sys/params will write the halt‑height setting to the chain’s config. The vote so far shows 50 % voting power in favor, with 0 % against or abstaining.",
+    "text": "Pnyx - Prop #26 (status change)\n\nSet node halt height\n\nWhat changes if this passes:\nIf the proposal by @aeddi passes, the chain will stop processing blocks at height 2546700 and can only be restarted by nodes running binary version v1.10.0 or later. The system‑parameters executor gno.land/r/sys/params will write the halt‑height setting to the chain’s config. The vote so far shows 50 % voting power in favor, with 0 % against or abstaining.\n\nVotes: YES 50%, NO 0%, ABSTAIN 0% (3 voters)\nT1: YES 3, NO 0, ABSTAIN 0. T2: YES 0, NO 0, ABSTAIN 0. T3: YES 0, NO 0, ABSTAIN 0.\nStatus changed: ACCEPTED -> ACTIVE.\n\nAuthor: @aeddi\nStatus: ACTIVE\nRead and vote: https://gno.land/r/gov/dao:26",
+    "hash": "08cd05c2f5fe94bf50166b3be62e1f124cd6410983460747d58ffae8e6b2031a",
+    "kind": "status",
+    "status": "ACTIVE",
+    "yesPct": 50,
+    "noPct": 0,
+    "abstainPct": 0,
+    "voteTotal": 3,
+    "leader": "YES",
+    "close": false,
+    "reasons": null,
+    "createdAt": "2026-12-26T02:12:45.141Z",
+    "archived": true
+  },
+  {
     "proposalId": 21,
     "title": "Set the run_submitters allowlist",
     "summary": "If this proposal passes, the system contract gno.land/r/sys/params will replace the current run_submitters allowlist, so only the new addresses on that list will be able to send MsgRun (and therefore create GovDAO",
